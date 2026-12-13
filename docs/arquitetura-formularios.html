@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulários por cliente · Engineering Evolution Challenge</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1921;--panel:#102a38;--input:#16394a;--line:#255066;--text:#f4f8fa;--muted:#a9bfcb;--mint:#46e09e;--ink:#071f17;--blue:#a8c9fd;--radius:14px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.6 "Segoe UI",system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.wrap{width:min(1120px,100% - 48px);margin-inline:auto}
+.top{z-index:3;position:sticky;top:0;background:#112b39;border-bottom:1px solid var(--line)}
+.bar{min-height:62px;display:flex;justify-content:space-between;align-items:center;gap:14px 28px}
+.brand{font-size:.9rem;font-weight:750;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.mark{width:9px;height:9px;background:var(--mint);border-radius:2px;transform:rotate(45deg)}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{text-decoration:none;white-space:nowrap;color:var(--muted);font-size:.9rem;padding:6px 12px;border-radius:20px}
+nav a:hover,nav a:focus-visible{background:var(--input);color:var(--text)}
+.hero{padding-block:63px 46px;background:radial-gradient(ellipse at 87% 14%,#163b48 0%,transparent 55%)}
+.kicker{margin:0 0 10px;color:var(--mint);font-size:.76rem;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+h1,h2,h3,h4,p{margin:0}
+h1{font-size:clamp(2.55rem,7vw,4.6rem);line-height:1.04;letter-spacing:-.049em;max-width:16ch}
+h2{font-size:clamp(1.7rem,4vw,2.7rem);line-height:1.11;letter-spacing:-.035em;margin-bottom:12px}
+h3{font-size:1.23rem;letter-spacing:-.015em}
+h4{font-size:1.04rem}
+.lede{margin-top:16px;max-width:68ch;color:#d0dfe6;font-size:1.12rem}
+section:not(.hero){padding-block:41px;border-top:1px solid #1e3b4a}
+.intro{max-width:76ch;color:var(--muted);margin-bottom:20px}
+.flow{list-style:none;padding:0;margin:24px 0 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.flow li{padding:15px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.flow b{display:block;color:var(--mint);margin-bottom:5px}
+.flow span,.meta,.footnote,small{color:var(--muted);font-size:.9rem}
+.callout{border-left:3px solid var(--mint);border-radius:0 10px 10px 0;background:#102e33;padding:12px 16px;margin-top:18px}
+code{font:0.91em Consolas,"Cascadia Mono",monospace;color:#dcecff;overflow-wrap:anywhere}
+p code,td code{padding:2px 4px;background:#0b202e;border-radius:4px}
+.route{display:block;max-width:max-content;border:1px solid var(--line);border-radius:8px;padding:8px 11px;background:#0b202e;margin-bottom:18px}
+.contract{width:100%;border-collapse:collapse;font-size:.95rem}
+.contract th,.contract td{border-bottom:1px solid var(--line);padding:10px 14px;text-align:left;vertical-align:top}
+.contract th{color:var(--mint);background:var(--panel)}
+.contract td:first-child{width:24%}
+.group + .group{margin-top:26px}
+.group h3{margin-bottom:10px}
+.example-grid,.release-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.example{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.cardbody{padding:15px 17px}
+.cardbody h4{color:var(--mint);margin-bottom:10px}
+.preview{display:grid;gap:8px}
+.field{display:grid;gap:2px;font-size:.86rem;color:var(--muted)}
+.value{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;background:var(--input);padding:5px 10px;color:var(--text);min-height:35px}
+.value strong{font-weight:550}
+.chevron{width:7px;height:7px;border:solid var(--blue);border-width:0 1px 1px 0;transform:rotate(45deg);margin:0 2px 3px 8px}
+small{font-size:.77rem}
+.meta{margin-top:9px}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;padding:9px 17px;color:var(--blue);font-size:.9rem;font-weight:650}
+pre{margin:0;max-height:24rem;overflow:auto;background:#091721;color:#dcecff;padding:12px 16px;font:0.84rem/1.6 Consolas,"Cascadia Mono",monospace;tab-size:2}
+pre code{font:inherit;overflow-wrap:normal}
+.release-grid .example{padding:13px 15px}
+.release-grid h4{color:var(--mint);margin-bottom:7px}
+footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);font-size:.87rem}
+@media(max-width:750px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{align-items:flex-start;flex-direction:column;gap:3px;padding-block:9px}.top .wrap{gap:4px}.bar nav{max-width:100%}html{scroll-padding-top:105px}}
+@media(max-width:540px){.wrap{width:calc(100% - 28px)}.hero{padding-block:38px 28px}.lede{font-size:1rem}.example-grid,.release-grid{grid-template-columns:1fr}.contract th,.contract td{padding:8px 5px}nav a{padding:4px 8px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Engineering Evolution Challenge</div>
+    <nav aria-label="Secções"><a href="#fluxo">Fluxo</a><a href="#contrato">Contrato JSON</a><a href="#variantes">Formulários</a><a href="#publicacao">Publicação</a></nav>
+  </div>
+</header>
+<main>
+<section class="hero">
+  <div class="wrap">
+    <p class="kicker">Proposta de arquitetura</p>
+    <h1>Formulários por cliente</h1>
+    <p class="lede">Um formulário React partilhado apresenta a definição recebida para cada cliente e ecrã. Production Order e Quality Inspection conservam as suas operações de negócio.</p>
+  </div>
+</section>
+<section id="fluxo">
+  <div class="wrap">
+    <h2>Do cliente à submissão</h2>
+    <ol class="flow">
+      <li><b>Cliente e ecrã</b><span>O seletor atualiza o URL e a aba ativa identifica o ecrã. Em produção, o servidor valida o cliente ativo através da sessão.</span></li>
+      <li><b>Definição efetiva</b><span>A página pede a definição por HTTP. O mock devolve a variante do cliente ou a base do ecrã para um cliente conhecido sem variante.</span></li>
+      <li><b>Formulário partilhado</b><span>A página valida o JSON e associa <code>select</code>, <code>number</code> e <code>date</code> aos componentes React do catálogo.</span></li>
+      <li><b>Operação do ecrã</b><span>O adaptador monta o pedido para o endpoint existente e devolve ao formulário erros por campo ou um conflito geral.</span></li>
+    </ol>
+    <p class="footnote">A ficha do ecrã determina o destino da submissão. Um novo tipo de campo exige um componente e a respetiva validação no catálogo. As respostas <code>422</code> e <code>400</code> mantêm os formatos de cada endpoint, enquanto o formulário recebe uma estrutura comum. Um <code>409</code> aparece como erro geral.</p>
+  </div>
+</section>
+<section id="contrato">
+  <div class="wrap">
+    <h2>Contrato da definição</h2>
+    <p class="intro">Cada pedido devolve uma definição completa. Os quatro exemplos apresentam o corpo de uma resposta <code>200 OK</code>.</p>
+    <code class="route">GET /api/form-definition?clientId=cliente-b&amp;screenId=production-order</code>
+    <table class="contract">
+      <thead><tr><th scope="col">Propriedade</th><th scope="col">Significado</th></tr></thead>
+      <tbody>
+        <tr><td><code>schemaVersion</code></td><td>Versão do contrato. A aplicação reconhece a versão <code>1</code> e apresenta um erro se a definição for incompatível.</td></tr>
+        <tr><td><code>clientId</code>, <code>screenId</code>, <code>title</code></td><td>Identificam a definição efetiva e o título apresentado no formulário.</td></tr>
+        <tr><td><code>fields</code></td><td>Lista ordenada de controlos editáveis. Cada <code>id</code> é único e corresponde a um campo aceite pela operação. O <code>type</code> determina o componente e as propriedades admitidas.</td></tr>
+        <tr><td><code>defaultValue</code></td><td>Valor inicial editável. Para datas, <code>{"kind":"today"}</code> resolve para a data local no formato <code>YYYY-MM-DD</code>.</td></tr>
+        <tr><td><code>optionsSource</code> ou <code>options</code></td><td>Cada <code>select</code> tem uma origem. <code>products</code> resolve para <code>GET /api/products</code>. As opções locais usam pares <code>value</code> e <code>label</code>.</td></tr>
+        <tr><td><code>fixedValues</code></td><td>Opcional. Contém valores incluídos na submissão sem um controlo editável. Cada chave pertence à operação e tem de estar ausente de <code>fields</code>.</td></tr>
+      </tbody>
+    </table>
+    <p class="callout">A operação valida que cada parâmetro obrigatório está presente em <code>fields</code> ou <code>fixedValues</code>. O backend continua a aplicar as regras de negócio. Um erro sobre um valor fixo é apresentado ao nível do formulário.</p>
+  </div>
+</section>
+<section id="variantes">
+  <div class="wrap">
+    <h2>Os dois ecrãs para cada cliente</h2>
+    <div class="group"><h3>Production Order</h3><div class="example-grid"><article class="example" data-client="cliente-a" data-screen="production-order" aria-labelledby="example-0">
+  <div class="cardbody"><h4 id="example-0">Cliente A</h4>
+  <div class="preview"><div class="field"><span>Product</span><div class="value"><strong>Product A</strong><span class="chevron" aria-hidden="true"></span></div></div><div class="field"><span>Quantity</span><div class="value"><strong>100</strong></div></div><div class="field"><span>Production date</span><div class="value"><strong>Hoje</strong></div></div></div></div>
+  <details><summary>Resposta JSON</summary><pre tabindex="0" aria-label="Resposta JSON"><code>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;clientId&quot;: &quot;cliente-a&quot;,
+  &quot;screenId&quot;: &quot;production-order&quot;,
+  &quot;title&quot;: &quot;Production Order&quot;,
+  &quot;fields&quot;: [
+    {
+      &quot;id&quot;: &quot;productCode&quot;,
+      &quot;type&quot;: &quot;select&quot;,
+      &quot;label&quot;: &quot;Product&quot;,
+      &quot;optionsSource&quot;: &quot;products&quot;,
+      &quot;defaultValue&quot;: &quot;PRD-A&quot;
+    },
+    {
+      &quot;id&quot;: &quot;quantity&quot;,
+      &quot;type&quot;: &quot;number&quot;,
+      &quot;label&quot;: &quot;Quantity&quot;,
+      &quot;defaultValue&quot;: 100
+    },
+    {
+      &quot;id&quot;: &quot;productionDate&quot;,
+      &quot;type&quot;: &quot;date&quot;,
+      &quot;label&quot;: &quot;Production date&quot;,
+      &quot;defaultValue&quot;: {
+        &quot;kind&quot;: &quot;today&quot;
+      }
+    }
+  ]
+}</code></pre></details>
+</article><article class="example" data-client="cliente-b" data-screen="production-order" aria-labelledby="example-1">
+  <div class="cardbody"><h4 id="example-1">Cliente B</h4>
+  <div class="preview"><div class="field"><span>Product</span><div class="value"><strong>Product A</strong><span class="chevron" aria-hidden="true"></span></div></div><div class="field"><span>Production date</span><div class="value"><strong>Hoje</strong></div></div></div><p class="meta">Valor enviado na submissão <code>quantity: 100</code></p></div>
+  <details><summary>Resposta JSON</summary><pre tabindex="0" aria-label="Resposta JSON"><code>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;clientId&quot;: &quot;cliente-b&quot;,
+  &quot;screenId&quot;: &quot;production-order&quot;,
+  &quot;title&quot;: &quot;Production Order&quot;,
+  &quot;fields&quot;: [
+    {
+      &quot;id&quot;: &quot;productCode&quot;,
+      &quot;type&quot;: &quot;select&quot;,
+      &quot;label&quot;: &quot;Product&quot;,
+      &quot;optionsSource&quot;: &quot;products&quot;,
+      &quot;defaultValue&quot;: &quot;PRD-A&quot;
+    },
+    {
+      &quot;id&quot;: &quot;productionDate&quot;,
+      &quot;type&quot;: &quot;date&quot;,
+      &quot;label&quot;: &quot;Production date&quot;,
+      &quot;defaultValue&quot;: {
+        &quot;kind&quot;: &quot;today&quot;
+      }
+    }
+  ],
+  &quot;fixedValues&quot;: {
+    &quot;quantity&quot;: 100
+  }
+}</code></pre></details>
+</article></div></div>
+    <div class="group"><h3>Quality Inspection</h3><div class="example-grid"><article class="example" data-client="cliente-a" data-screen="quality-inspection" aria-labelledby="example-2">
+  <div class="cardbody"><h4 id="example-2">Cliente A</h4>
+  <div class="preview"><div class="field"><span>Product</span><div class="value"><strong>Product B</strong><span class="chevron" aria-hidden="true"></span></div></div><div class="field"><span>Result</span><div class="value"><strong>Approved</strong><span class="chevron" aria-hidden="true"></span></div><small>Opções por ordem · Approved / Rejected</small></div><div class="field"><span>Inspection date</span><div class="value"><strong>Hoje</strong></div></div></div></div>
+  <details><summary>Resposta JSON</summary><pre tabindex="0" aria-label="Resposta JSON"><code>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;clientId&quot;: &quot;cliente-a&quot;,
+  &quot;screenId&quot;: &quot;quality-inspection&quot;,
+  &quot;title&quot;: &quot;Quality Inspection&quot;,
+  &quot;fields&quot;: [
+    {
+      &quot;id&quot;: &quot;productCode&quot;,
+      &quot;type&quot;: &quot;select&quot;,
+      &quot;label&quot;: &quot;Product&quot;,
+      &quot;optionsSource&quot;: &quot;products&quot;,
+      &quot;defaultValue&quot;: &quot;PRD-B&quot;
+    },
+    {
+      &quot;id&quot;: &quot;result&quot;,
+      &quot;type&quot;: &quot;select&quot;,
+      &quot;label&quot;: &quot;Result&quot;,
+      &quot;options&quot;: [
+        {
+          &quot;value&quot;: &quot;APPROVED&quot;,
+          &quot;label&quot;: &quot;Approved&quot;
+        },
+        {
+          &quot;value&quot;: &quot;REJECTED&quot;,
+          &quot;label&quot;: &quot;Rejected&quot;
+        }
+      ],
+      &quot;defaultValue&quot;: &quot;APPROVED&quot;
+    },
+    {
+      &quot;id&quot;: &quot;inspectionDate&quot;,
+      &quot;type&quot;: &quot;date&quot;,
+      &quot;label&quot;: &quot;Inspection date&quot;,
+      &quot;defaultValue&quot;: {
+        &quot;kind&quot;: &quot;today&quot;
+      }
+    }
+  ]
+}</code></pre></details>
+</article><article class="example" data-client="cliente-b" data-screen="quality-inspection" aria-labelledby="example-3">
+  <div class="cardbody"><h4 id="example-3">Cliente B</h4>
+  <div class="preview"><div class="field"><span>Check date</span><div class="value"><strong>Hoje</strong></div></div><div class="field"><span>Product</span><div class="value"><strong>Product B</strong><span class="chevron" aria-hidden="true"></span></div></div><div class="field"><span>Decision</span><div class="value"><strong>Approved</strong><span class="chevron" aria-hidden="true"></span></div><small>Opções por ordem · Rejected / Approved</small></div></div></div>
+  <details><summary>Resposta JSON</summary><pre tabindex="0" aria-label="Resposta JSON"><code>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;clientId&quot;: &quot;cliente-b&quot;,
+  &quot;screenId&quot;: &quot;quality-inspection&quot;,
+  &quot;title&quot;: &quot;Quality Inspection&quot;,
+  &quot;fields&quot;: [
+    {
+      &quot;id&quot;: &quot;inspectionDate&quot;,
+      &quot;type&quot;: &quot;date&quot;,
+      &quot;label&quot;: &quot;Check date&quot;,
+      &quot;defaultValue&quot;: {
+        &quot;kind&quot;: &quot;today&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;productCode&quot;,
+      &quot;type&quot;: &quot;select&quot;,
+      &quot;label&quot;: &quot;Product&quot;,
+      &quot;optionsSource&quot;: &quot;products&quot;,
+      &quot;defaultValue&quot;: &quot;PRD-B&quot;
+    },
+    {
+      &quot;id&quot;: &quot;result&quot;,
+      &quot;type&quot;: &quot;select&quot;,
+      &quot;label&quot;: &quot;Decision&quot;,
+      &quot;options&quot;: [
+        {
+          &quot;value&quot;: &quot;REJECTED&quot;,
+          &quot;label&quot;: &quot;Rejected&quot;
+        },
+        {
+          &quot;value&quot;: &quot;APPROVED&quot;,
+          &quot;label&quot;: &quot;Approved&quot;
+        }
+      ],
+      &quot;defaultValue&quot;: &quot;APPROVED&quot;
+    }
+  ]
+}</code></pre></details>
+</article></div></div>
+  </div>
+</section>
+<section id="publicacao">
+  <div class="wrap">
+    <h2>Uma alteração com o mesmo bundle</h2>
+    <p class="intro">O frontend compilado é servido de <code>dist</code>. A rota simulada lê <code>/runtime-config/forms.json</code> por HTTP, a partir de um diretório publicado separadamente na mesma origem. Ao reabrir o ecrã, o pedido à configuração usa a política <code>no-store</code>.</p>
+    <div class="release-grid">
+      <article class="example"><h4>Cliente B · definição inicial</h4><div class="preview"><div class="field"><span>Product</span><div class="value"><strong>Product A</strong><span class="chevron" aria-hidden="true"></span></div></div><div class="field"><span>Production date</span><div class="value"><strong>Hoje</strong></div></div></div></article>
+      <article class="example"><h4>Cliente B · nova configuração</h4><div class="preview"><div class="field"><span>Planned date</span><div class="value"><strong>Hoje</strong></div></div><div class="field"><span>Product</span><div class="value"><strong>Product A</strong><span class="chevron" aria-hidden="true"></span></div></div></div></article>
+    </div>
+    <p class="callout">A nova definição muda o rótulo de <strong>Production date</strong> para <strong>Planned date</strong> e coloca a data primeiro. A alteração aplica-se à Production Order do cliente B. O hash dos ficheiros JavaScript permite confirmar que o bundle é o mesmo.</p>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">Engineering Evolution Challenge · Desenho da solução</div></footer>
+</body>
+</html>
