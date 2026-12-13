@@ -58,6 +58,11 @@ details{border-top:1px solid var(--line)}
 summary{cursor:pointer;padding:9px 17px;color:var(--blue);font-size:.9rem;font-weight:650}
 pre{margin:0;max-height:24rem;overflow:auto;background:#091721;color:#dcecff;padding:12px 16px;font:0.84rem/1.6 Consolas,"Cascadia Mono",monospace;tab-size:2}
 pre code{font:inherit;overflow-wrap:normal}
+.http-example{margin-bottom:20px}
+.http-example .route{margin-bottom:0}
+.http-example pre{max-height:none}
+.http-note{border-top:1px solid var(--line);font-size:.92rem}
+.example-link{display:block;border-top:1px solid var(--line);padding:9px 17px;color:var(--blue);font-size:.9rem;font-weight:650}
 .release-grid .example{padding:13px 15px}
 .release-grid h4{color:var(--mint);margin-bottom:7px}
 footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);font-size:.87rem}
@@ -96,8 +101,42 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
 <section id="contrato">
   <div class="wrap">
     <h2>Contrato da definição</h2>
-    <p class="intro">Cada pedido devolve uma definição completa. Os quatro exemplos apresentam o corpo de uma resposta <code>200 OK</code>.</p>
-    <code class="route">GET /api/form-definition?clientId=cliente-b&amp;screenId=production-order</code>
+    <p class="intro">Cada pedido devolve uma definição completa. O exemplo abaixo mostra a definição usada pelo formulário de Production Order do cliente B.</p>
+    <article class="example http-example" id="resposta-production-order-b" aria-labelledby="response-heading">
+      <div class="cardbody">
+        <h3 id="response-heading">Production Order · Cliente B</h3>
+        <p class="meta">Pedido</p>
+        <code class="route">GET /api/form-definition?clientId=cliente-b&amp;screenId=production-order</code>
+        <p class="meta">Resposta <code>200 OK</code> · <code>Content-Type: application/json</code></p>
+      </div>
+      <pre tabindex="0" aria-label="Corpo da resposta JSON da Production Order do cliente B"><code>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;clientId&quot;: &quot;cliente-b&quot;,
+  &quot;screenId&quot;: &quot;production-order&quot;,
+  &quot;title&quot;: &quot;Production Order&quot;,
+  &quot;fields&quot;: [
+    {
+      &quot;id&quot;: &quot;productCode&quot;,
+      &quot;type&quot;: &quot;select&quot;,
+      &quot;label&quot;: &quot;Product&quot;,
+      &quot;optionsSource&quot;: &quot;products&quot;,
+      &quot;defaultValue&quot;: &quot;PRD-A&quot;
+    },
+    {
+      &quot;id&quot;: &quot;productionDate&quot;,
+      &quot;type&quot;: &quot;date&quot;,
+      &quot;label&quot;: &quot;Production date&quot;,
+      &quot;defaultValue&quot;: {
+        &quot;kind&quot;: &quot;today&quot;
+      }
+    }
+  ],
+  &quot;fixedValues&quot;: {
+    &quot;quantity&quot;: 100
+  }
+}</code></pre>
+      <p class="cardbody http-note">O formulário apresenta <strong>Product</strong> e <strong>Production date</strong> pela ordem de <code>fields</code>. Na submissão, <code>fixedValues</code> acrescenta <code>quantity: 100</code> ao pedido.</p>
+    </article>
     <table class="contract">
       <thead><tr><th scope="col">Propriedade</th><th scope="col">Significado</th></tr></thead>
       <tbody>
@@ -150,32 +189,7 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
 </article><article class="example" data-client="cliente-b" data-screen="production-order" aria-labelledby="example-1">
   <div class="cardbody"><h4 id="example-1">Cliente B</h4>
   <div class="preview"><div class="field"><span>Product</span><div class="value"><strong>Product A</strong><span class="chevron" aria-hidden="true"></span></div></div><div class="field"><span>Production date</span><div class="value"><strong>Hoje</strong></div></div></div><p class="meta">Valor enviado na submissão <code>quantity: 100</code></p></div>
-  <details><summary>Resposta JSON</summary><pre tabindex="0" aria-label="Resposta JSON"><code>{
-  &quot;schemaVersion&quot;: 1,
-  &quot;clientId&quot;: &quot;cliente-b&quot;,
-  &quot;screenId&quot;: &quot;production-order&quot;,
-  &quot;title&quot;: &quot;Production Order&quot;,
-  &quot;fields&quot;: [
-    {
-      &quot;id&quot;: &quot;productCode&quot;,
-      &quot;type&quot;: &quot;select&quot;,
-      &quot;label&quot;: &quot;Product&quot;,
-      &quot;optionsSource&quot;: &quot;products&quot;,
-      &quot;defaultValue&quot;: &quot;PRD-A&quot;
-    },
-    {
-      &quot;id&quot;: &quot;productionDate&quot;,
-      &quot;type&quot;: &quot;date&quot;,
-      &quot;label&quot;: &quot;Production date&quot;,
-      &quot;defaultValue&quot;: {
-        &quot;kind&quot;: &quot;today&quot;
-      }
-    }
-  ],
-  &quot;fixedValues&quot;: {
-    &quot;quantity&quot;: 100
-  }
-}</code></pre></details>
+  <a class="example-link" href="#resposta-production-order-b">Ver resposta JSON do backend</a>
 </article></div></div>
     <div class="group"><h3>Quality Inspection</h3><div class="example-grid"><article class="example" data-client="cliente-a" data-screen="quality-inspection" aria-labelledby="example-2">
   <div class="cardbody"><h4 id="example-2">Cliente A</h4>
