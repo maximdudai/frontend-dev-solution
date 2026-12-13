@@ -1,8 +1,7 @@
 // Simulated backend running inside the browser.
 //
-// It intercepts every fetch() to a path that starts with /api/ and answers it
-// with the handlers in routes.ts, after a small delay to mimic the network.
-// Any other request goes to the real network.
+// It intercepts the business API and answers it with the handlers in routes.ts.
+// Form definitions go to the server so the configuration stays there.
 //
 // Treat this folder as "the backend": your frontend code should talk to it
 // only through HTTP (fetch), never by importing from it.
@@ -54,7 +53,7 @@ export function installMockServer({ latencyMs = 400 }: MockServerOptions = {}): 
 
   globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = resolveUrl(input);
-    if (!url.pathname.startsWith('/api/')) {
+    if (!url.pathname.startsWith('/api/') || url.pathname === '/api/form-definition') {
       if (!realFetch) throw new TypeError('fetch is not available');
       return realFetch(input, init);
     }

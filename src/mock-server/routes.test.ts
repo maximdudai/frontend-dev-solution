@@ -1,7 +1,9 @@
 // Executable documentation of the backend contract (see docs/api.md).
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import formConfiguration from '../../public/runtime-config/forms.json?raw';
+import { describe, expect, inject, it } from 'vitest';
 import { todayIso } from './db';
+import { getFormDefinition } from './form-definition';
+
+const formConfiguration = inject('formConfiguration');
 
 async function post(path: string, body: unknown) {
   const response = await fetch(path, {
@@ -13,19 +15,9 @@ async function post(path: string, body: unknown) {
 }
 
 describe('GET /api/form-definition', () => {
-  function serveConfiguration(read: () => Response) {
-    const mockFetch = globalThis.fetch;
-    return vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) =>
-      input === '/runtime-config/forms.json' ? Promise.resolve(read()) : mockFetch(input, init),
-    );
+  function getDefinition(clientId: string, screenId: string, read = async () => formConfiguration) {
+    return getFormDefinition(new URLSearchParams({ clientId, screenId }), read);
   }
-
-  function getDefinition(clientId: string, screenId: string) {
-    const query = new URLSearchParams({ clientId, screenId });
-    return fetch(`/api/form-definition?${query}`);
-  }
-
-  afterEach(() => vi.restoreAllMocks());
 
   it.each([
     ['cliente-a', 'production-order', ['Product', 'Quantity', 'Production date'], undefined],
@@ -33,29 +25,28 @@ describe('GET /api/form-definition', () => {
     ['cliente-a', 'quality-inspection', ['Product', 'Result', 'Inspection date'], undefined],
     ['cliente-b', 'quality-inspection', ['Check date', 'Product', 'Decision'], undefined],
   ])('resolves %s / %s', async (clientId, screenId, labels, fixedValues) => {
-    const upstream = serveConfiguration(() => new Response(formConfiguration));
-
     const response = await getDefinition(clientId, screenId);
-    const body = await response.json();
+    const body = response.body as { fields: { label: string }[]; fixedValues?: unknown };
 
     expect(response.status).toBe(200);
-    expect(response.headers.get('Cache-Control')).toBe('no-store');
-    expect(body).toMatchObject({ schemaVersion: 1, clientId, screenId });
-    expect(body.fields.map((field: { label: string }) => field.label)).toEqual(labels);
-    expect(body.fixedValues).toEqual(fixedValues);
-    expect(upstream).toHaveBeenCalledWith('/runtime-config/forms.json', { cache: 'no-store' });
+    expect(response.headers?.['Cache-Control']).toBe('no-store');
+    expect(body).toStrictEqual({
+      schemaVersion: 1, clientId, screenId, title: expect.any(String),
+      fields: body.fields, ...(fixedValues === undefined ? {} : { fixedValues }),
+    });
+    expect(body.fields.map(({ label }) => label)).toEqual(labels);
   });
 
   it('uses the updated external configuration on the next request', async () => {
     let json = formConfiguration;
-    serveConfiguration(() => new Response(json));
+    const read = async () => json;
 
-    const first = await getDefinition('cliente-b', 'production-order');
-    expect((await first.json()).fields[1].label).toBe('Production date');
+    const first = await getDefinition('cliente-b', 'production-order', read);
+    expect(first.body).toMatchObject({ fields: [{ label: 'Product' }, { label: 'Production date' }] });
 
     json = json.replaceAll('"label": "Production date"', '"label": "Planned date"');
-    const second = await getDefinition('cliente-b', 'production-order');
-    expect((await second.json()).fields[1].label).toBe('Planned date');
+    const second = await getDefinition('cliente-b', 'production-order', read);
+    expect(second.body).toMatchObject({ fields: [{ label: 'Product' }, { label: 'Planned date' }] });
   });
 
   it.each([
@@ -64,20 +55,18 @@ describe('GET /api/form-definition', () => {
     ['clientId=unknown&screenId=production-order', 404],
     ['clientId=cliente-a&screenId=unknown', 404],
   ])('rejects invalid selection %s', async (query, expectedStatus) => {
-    serveConfiguration(() => new Response(formConfiguration));
-    const response = await fetch(`/api/form-definition?${query}`);
+    const response = await getFormDefinition(new URLSearchParams(query), async () => formConfiguration);
     expect(response.status).toBe(expectedStatus);
   });
 
   it('rejects a fixed quantity outside the allowed range', async () => {
     const config = formConfiguration.replace('"quantity": 100', '"quantity": 5001');
-    serveConfiguration(() => new Response(config));
-    expect((await getDefinition('cliente-b', 'production-order')).status).toBe(500);
+    expect((await getDefinition('cliente-b', 'production-order', async () => config)).status).toBe(500);
   });
 
   it('reports an unavailable configuration file', async () => {
-    serveConfiguration(() => new Response(null, { status: 404 }));
-    expect((await getDefinition('cliente-a', 'production-order')).status).toBe(503);
+    const missing = () => Promise.reject(new Error('File not found'));
+    expect((await getDefinition('cliente-a', 'production-order', missing)).status).toBe(503);
   });
 });
 

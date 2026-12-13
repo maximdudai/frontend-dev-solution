@@ -6,7 +6,6 @@
 // inconsistency of the backend and is not expected to change soon.
 
 import { db, MAX_PLANT_CAPACITY, nextId, todayIso, type InspectionResult } from './db';
-import { getFormDefinition } from './form-definition';
 
 export interface MockResponse {
   status: number;
@@ -168,4 +167,4 @@ const createQualityInspection: Route = {
   },
 };
 
-export const routes: Route[] = [getFormDefinition, listProducts, createProductionOrder, createQualityInspection];
+export const routes: Route[] = [listProducts, createProductionOrder, createQualityInspection];

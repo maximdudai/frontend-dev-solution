@@ -1,5 +1,5 @@
 import { MAX_PLANT_CAPACITY, db } from './db';
-import type { MockResponse, Route } from './routes';
+import type { MockResponse } from './routes';
 
 type FieldType = 'select' | 'number' | 'date';
 
@@ -8,7 +8,6 @@ const operationFields: Record<string, Record<string, FieldType>> = {
   'quality-inspection': { productCode: 'select', result: 'select', inspectionDate: 'date' },
 };
 
-const configurationUrl = '/runtime-config/forms.json';
 const headers = { 'Cache-Control': 'no-store' };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -78,34 +77,36 @@ function error(status: number, message: string): MockResponse {
   return { status, body: { message }, headers };
 }
 
-export const getFormDefinition: Route = {
-  method: 'GET',
-  path: '/api/form-definition',
-  async handle({ query }) {
-    const clientIds = query.getAll('clientId');
-    const screenIds = query.getAll('screenId');
-    const [clientId] = clientIds;
-    const [screenId] = screenIds;
-    if (clientIds.length !== 1 || screenIds.length !== 1 || !clientId.trim() || !screenId.trim()) {
-      return error(400, 'Provide one clientId and one screenId.');
-    }
-    if (!Object.hasOwn(operationFields, screenId)) return error(404, 'Unknown screen.');
+export async function getFormDefinition(query: URLSearchParams, readConfiguration: () => Promise<string>): Promise<MockResponse> {
+  const clientIds = query.getAll('clientId');
+  const screenIds = query.getAll('screenId');
+  const [clientId] = clientIds;
+  const [screenId] = screenIds;
+  if (clientIds.length !== 1 || screenIds.length !== 1 || !clientId.trim() || !screenId.trim()) {
+    return error(400, 'Provide one clientId and one screenId.');
+  }
+  if (!Object.hasOwn(operationFields, screenId)) return error(404, 'Unknown screen.');
 
-    const response = await fetch(configurationUrl, { cache: 'no-store' }).catch(() => undefined);
-    if (!response?.ok) return error(503, 'Form configuration is unavailable.');
+  const contents = await readConfiguration().catch(() => undefined);
+  if (contents === undefined) return error(503, 'Form configuration is unavailable.');
 
-    const config: unknown = await response.json().catch(() => undefined);
-    if (!isRecord(config) || config.schemaVersion !== 1 || !isRecord(config.base) || !isRecord(config.clients)) {
-      return error(500, 'Invalid form configuration.');
-    }
-    if (!Object.hasOwn(config.clients, clientId)) return error(404, 'Unknown client.');
+  let config: unknown;
+  try {
+    config = JSON.parse(contents);
+  } catch {
+    return error(500, 'Invalid form configuration.');
+  }
+  if (!isRecord(config) || config.schemaVersion !== 1 || !isRecord(config.base) || !isRecord(config.clients)) {
+    return error(500, 'Invalid form configuration.');
+  }
+  if (!Object.hasOwn(config.clients, clientId)) return error(404, 'Unknown client.');
 
-    const variants = config.clients[clientId];
-    if (!isRecord(variants)) return error(500, 'Invalid form configuration.');
-    const definition = Object.hasOwn(variants, screenId) ? variants[screenId] : config.base[screenId];
-    if (!isDefinition(definition, operationFields[screenId])) return error(500, 'Invalid form configuration.');
+  const variants = config.clients[clientId];
+  if (!isRecord(variants)) return error(500, 'Invalid form configuration.');
+  const definition = Object.hasOwn(variants, screenId) ? variants[screenId] : config.base[screenId];
+  if (!isDefinition(definition, operationFields[screenId])) return error(500, 'Invalid form configuration.');
 
-    const { title, fields, fixedValues } = definition;
-    return { status: 200, body: { schemaVersion: 1, clientId, screenId, title, fields, fixedValues }, headers };
-  },
-};
+  const { title, fields, fixedValues } = definition;
+  const body = { schemaVersion: 1, clientId, screenId, title, fields, ...(fixedValues === undefined ? {} : { fixedValues }) };
+  return { status: 200, body, headers };
+}

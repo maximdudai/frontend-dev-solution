@@ -93,7 +93,7 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
     <h2>Do cliente à submissão</h2>
     <ol class="flow">
       <li><b>Cliente e ecrã</b><span>O seletor guarda o cliente em <code>?client=</code>. A aba ativa identifica o ecrã. Ao mudar um dos dois, a página inicia um novo formulário.</span></li>
-      <li><b>Definição efetiva</b><span><code>GET /api/form-definition</code> recebe <code>clientId</code> e <code>screenId</code>. O mock lê o JSON e devolve a variante do cliente ou a definição base do ecrã.</span></li>
+      <li><b>Definição efetiva</b><span><code>GET /api/form-definition</code> recebe <code>clientId</code> e <code>screenId</code>. O servidor lê o JSON e devolve só a variante pedida, usando a definição base quando aplicável.</span></li>
       <li><b>Formulário partilhado</b><span>A página valida a definição e, se necessário, carrega as opções em <code>GET /api/products</code>. O catálogo renderiza <code>select</code>, <code>number</code> e <code>date</code> pela ordem de <code>fields</code>.</span></li>
       <li><b>Submissão</b><span>O formulário reúne os valores editados e os valores fixos. A operação do ecrã envia o <code>POST</code> e devolve erros junto aos campos ou ao nível do formulário.</span></li>
     </ol>
@@ -283,7 +283,7 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
 <section id="publicacao">
   <div class="wrap">
     <h2>Antes e depois, com o mesmo bundle</h2>
-    <p class="intro">No preview de produção, o mock pede <code>/runtime-config/forms.json</code> por HTTP com <code>cache: 'no-store'</code>. O exemplo altera apenas <code>clients → cliente-b → production-order → fields</code> no JSON servido, em <code>dist/runtime-config/forms.json</code>.</p>
+    <p class="intro">No preview de produção, o servidor lê <code>runtime-config/forms.json</code> a cada pedido e devolve a definição com <code>Cache-Control: no-store</code>. O exemplo altera apenas <code>clients → cliente-b → production-order → fields</code> nesse ficheiro, que fica fora de <code>dist</code>.</p>
     <div class="release-grid">
       <article class="example" aria-labelledby="config-before">
         <div class="cardbody"><h3 id="config-before">Antes · Product primeiro</h3></div>

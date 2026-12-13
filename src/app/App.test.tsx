@@ -1,15 +1,22 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import formConfiguration from '../../public/runtime-config/forms.json?raw';
+import { afterEach, describe, expect, inject, it, vi } from 'vitest';
+import { StrictMode } from 'react';
+import { getFormDefinition } from '../mock-server/form-definition';
 import { App } from './App';
 
-function renderApp(readConfiguration = () => new Response(formConfiguration)) {
+const formConfiguration = inject('formConfiguration');
+
+function renderApp(readConfiguration = async () => formConfiguration) {
   const mockFetch = globalThis.fetch;
-  const transport = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) =>
-    input === '/runtime-config/forms.json' ? Promise.resolve(readConfiguration()) : mockFetch(input, init),
-  );
-  render(<App />);
+  const transport = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    if (typeof input !== 'string' || !input.startsWith('/api/form-definition?')) return mockFetch(input, init);
+
+    const query = new URL(input, window.location.origin).searchParams;
+    const result = await getFormDefinition(query, readConfiguration);
+    return Response.json(result.body, { status: result.status, headers: result.headers });
+  });
+  render(<StrictMode><App /></StrictMode>);
   return transport;
 }
 
@@ -93,11 +100,36 @@ describe('configured forms', () => {
   it('allows retrying a failed configuration request', async () => {
     const user = userEvent.setup();
     let available = false;
-    renderApp(() => available ? new Response(formConfiguration) : new Response(null, { status: 503 }));
+    renderApp(async () => {
+      if (!available) throw new Error('File not found');
+      return formConfiguration;
+    });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the form.');
     available = true;
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('spinbutton', { name: 'Quantity' })).toHaveValue(100);
+  });
+
+  it('only requests each form once when opening or switching client and screen in StrictMode', async () => {
+    const user = userEvent.setup();
+    const transport = renderApp();
+    await screen.findByRole('spinbutton', { name: 'Quantity' });
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Client' }), 'cliente-b');
+    await screen.findByLabelText('Production date');
+
+    await user.click(screen.getByRole('button', { name: 'Quality Inspection' }));
+    await screen.findByLabelText('Check date');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Client' }), 'cliente-a');
+    await screen.findByLabelText('Inspection date');
+
+    expect(transport.mock.calls.map(([url]) => url)).toEqual([
+      '/api/form-definition?clientId=cliente-a&screenId=production-order', '/api/products',
+      '/api/form-definition?clientId=cliente-b&screenId=production-order', '/api/products',
+      '/api/form-definition?clientId=cliente-b&screenId=quality-inspection', '/api/products',
+      '/api/form-definition?clientId=cliente-a&screenId=quality-inspection', '/api/products',
+    ]);
   });
 });

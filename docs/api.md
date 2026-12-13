@@ -1,6 +1,6 @@
 # Contrato da API
 
-O backend é simulado em `src/mock-server` e responde a pedidos `fetch` para caminhos que começam por `/api/`, com uma latência de ~400 ms. Os dados ficam em memória e perdem-se quando a página é recarregada.
+O backend é simulado em `src/mock-server`. As rotas de produtos e submissão respondem dentro do browser, com uma latência de ~400 ms. Os registos de produção e inspeção ficam em memória e perdem-se quando a página é recarregada. A rota de configuração é servida pelo Vite em desenvolvimento e no preview.
 
 Todas as datas usam o formato `YYYY-MM-DD`. "Hoje" é a data local do browser.
 
@@ -49,6 +49,7 @@ Devolve a definição completa para um cliente e um ecrã. Indica uma vez cada p
 - `select` usa `optionsSource: "products"` para consultar `GET /api/products` ou `options` com pares `value` e `label`. `number` tem um valor inicial numérico. `date` usa `{ "kind": "today" }` para indicar a data local.
 - `fixedValues` é opcional. Fornece valores da submissão para campos sem controlo editável. Cada parâmetro obrigatório da operação aparece em `fields` ou em `fixedValues`.
 - `cliente-a` usa as definições base. `cliente-b` tem uma variante completa para `production-order` e outra para `quality-inspection`. Um cliente conhecido sem variante para um ecrã recebe a respetiva definição base.
+- O corpo contém apenas a definição efetiva do par pedido. O ficheiro de configuração e as variantes dos outros clientes são tratados no servidor.
 
 **Erros**
 
@@ -56,6 +57,7 @@ Devolve a definição completa para um cliente e um ecrã. Indica uma vez cada p
 | --- | --- |
 | `400` | Parâmetro em falta, vazio ou repetido. |
 | `404` | Cliente ou ecrã desconhecido. |
+| `405` | Método diferente de `GET`. |
 | `500` | JSON inválido, versão incompatível ou definição inválida para os parâmetros pedidos. |
 | `503` | Ficheiro de configuração indisponível. |
 
@@ -63,9 +65,9 @@ Os erros devolvem `{ "message": "…" }`.
 
 ### Configuração em tempo de execução
 
-O mock consulta `/runtime-config/forms.json` por HTTP em cada pedido, com `cache: 'no-store'`. O JSON tem uma secção `base` indexada por ecrã e uma secção `clients` com as variantes por cliente. O Vite serve a versão em `public/runtime-config/forms.json` no modo de desenvolvimento. No preview de produção, usa a cópia estática em `dist/runtime-config/forms.json`.
+O servidor lê `runtime-config/forms.json` do disco a cada pedido e devolve a definição com `Cache-Control: no-store`. O JSON tem uma secção `base` indexada por ecrã e uma secção `clients` com as variantes por cliente. O ficheiro fica fora de `public` e de `dist`.
 
-Depois de um único `npm run build`, serve `dist` com `npm run preview` e atualiza apenas o ficheiro JSON servido para alterar a definição sem reconstruir o JavaScript. Num alojamento separado, pode servir-se `/runtime-config/forms.json` a partir de outro diretório na mesma origem. Na aplicação, o seletor guarda o cliente no parâmetro `?client=`. Reabre o ecrã para carregar a definição atualizada.
+Depois de um único `npm run build`, executa `npm run preview` e atualiza apenas `runtime-config/forms.json`. Na aplicação, o seletor guarda o cliente no parâmetro `?client=`. Reabre o ecrã para carregar a definição atualizada. Um alojamento do frontend para além deste preview precisa de servir também o endpoint de configuração na mesma origem.
 
 ---
 

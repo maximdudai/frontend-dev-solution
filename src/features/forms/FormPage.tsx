@@ -38,7 +38,11 @@ export function FormPage({ clientId, screen }: { clientId: string; screen: Scree
 
   useEffect(() => {
     const request = new AbortController();
-    loadForm(clientId, screen, request.signal).then(
+    // Let a replayed effect clean up before it starts a network request.
+    Promise.resolve().then(() => {
+      request.signal.throwIfAborted();
+      return loadForm(clientId, screen, request.signal);
+    }).then(
       (form) => {
         if (!request.signal.aborted) setState({ status: 'ready', form });
       },
