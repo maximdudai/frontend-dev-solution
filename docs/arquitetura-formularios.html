@@ -63,8 +63,10 @@ pre code{font:inherit;overflow-wrap:normal}
 .http-example pre{max-height:none}
 .http-note{border-top:1px solid var(--line);font-size:.92rem}
 .example-link{display:block;border-top:1px solid var(--line);padding:9px 17px;color:var(--blue);font-size:.9rem;font-weight:650}
-.release-grid .example{padding:13px 15px}
-.release-grid h4{color:var(--mint);margin-bottom:7px}
+.release-grid h3{color:var(--mint);margin-bottom:7px}
+.release-grid pre{border-block:1px solid var(--line);max-height:none}
+.release-grid .preview{margin-top:8px}
+.release-grid mark{color:var(--mint);background:transparent;font-weight:700}
 footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);font-size:.87rem}
 @media(max-width:750px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{align-items:flex-start;flex-direction:column;gap:3px;padding-block:9px}.top .wrap{gap:4px}.bar nav{max-width:100%}html{scroll-padding-top:105px}}
 @media(max-width:540px){.wrap{width:calc(100% - 28px)}.hero{padding-block:38px 28px}.lede{font-size:1rem}.example-grid,.release-grid{grid-template-columns:1fr}.contract th,.contract td{padding:8px 5px}nav a{padding:4px 8px}}
@@ -75,13 +77,13 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
 <header class="top">
   <div class="wrap bar">
     <div class="brand"><span class="mark" aria-hidden="true"></span>Engineering Evolution Challenge</div>
-    <nav aria-label="Secções"><a href="#fluxo">Fluxo</a><a href="#contrato">Contrato JSON</a><a href="#variantes">Formulários</a><a href="#publicacao">Publicação</a></nav>
+    <nav aria-label="Secções"><a href="#fluxo">Fluxo</a><a href="#contrato">Contrato JSON</a><a href="#variantes">Formulários</a><a href="#publicacao">Antes e depois</a></nav>
   </div>
 </header>
 <main>
 <section class="hero">
   <div class="wrap">
-    <p class="kicker">Proposta de arquitetura</p>
+    <p class="kicker">Arquitetura implementada</p>
     <h1>Formulários por cliente</h1>
     <p class="lede">Um formulário React partilhado apresenta a definição recebida para cada cliente e ecrã. Production Order e Quality Inspection conservam as suas operações de negócio.</p>
   </div>
@@ -90,12 +92,12 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
   <div class="wrap">
     <h2>Do cliente à submissão</h2>
     <ol class="flow">
-      <li><b>Cliente e ecrã</b><span>O seletor atualiza o URL e a aba ativa identifica o ecrã. Em produção, o servidor valida o cliente ativo através da sessão.</span></li>
-      <li><b>Definição efetiva</b><span>A página pede a definição por HTTP. O mock devolve a variante do cliente ou a base do ecrã para um cliente conhecido sem variante.</span></li>
-      <li><b>Formulário partilhado</b><span>A página valida o JSON e associa <code>select</code>, <code>number</code> e <code>date</code> aos componentes React do catálogo.</span></li>
-      <li><b>Operação do ecrã</b><span>O adaptador monta o pedido para o endpoint existente e devolve ao formulário erros por campo ou um conflito geral.</span></li>
+      <li><b>Cliente e ecrã</b><span>O seletor guarda o cliente em <code>?client=</code>. A aba ativa identifica o ecrã. Ao mudar um dos dois, a página inicia um novo formulário.</span></li>
+      <li><b>Definição efetiva</b><span><code>GET /api/form-definition</code> recebe <code>clientId</code> e <code>screenId</code>. O mock lê o JSON e devolve a variante do cliente ou a definição base do ecrã.</span></li>
+      <li><b>Formulário partilhado</b><span>A página valida a definição e, se necessário, carrega as opções em <code>GET /api/products</code>. O catálogo renderiza <code>select</code>, <code>number</code> e <code>date</code> pela ordem de <code>fields</code>.</span></li>
+      <li><b>Submissão</b><span>O formulário reúne os valores editados e os valores fixos. A operação do ecrã envia o <code>POST</code> e devolve erros junto aos campos ou ao nível do formulário.</span></li>
     </ol>
-    <p class="footnote">A ficha do ecrã determina o destino da submissão. Um novo tipo de campo exige um componente e a respetiva validação no catálogo. As respostas <code>422</code> e <code>400</code> mantêm os formatos de cada endpoint, enquanto o formulário recebe uma estrutura comum. Um <code>409</code> aparece como erro geral.</p>
+    <p class="footnote">A aba determina o destino da submissão, <code>/api/production-orders</code> ou <code>/api/quality-inspections</code>. Cada operação adapta os seus erros de validação (<code>422</code> ou <code>400</code>) e apresenta conflitos <code>409</code> ao nível do formulário. O seletor serve para demonstrar as variantes. Numa aplicação autenticada, o servidor validaria o acesso ao cliente ativo.</p>
   </div>
 </section>
 <section id="contrato">
@@ -280,16 +282,62 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
 </section>
 <section id="publicacao">
   <div class="wrap">
-    <h2>Uma alteração com o mesmo bundle</h2>
-    <p class="intro">O frontend compilado é servido de <code>dist</code>. A rota simulada lê <code>/runtime-config/forms.json</code> por HTTP, a partir de um diretório publicado separadamente na mesma origem. Ao reabrir o ecrã, o pedido à configuração usa a política <code>no-store</code>.</p>
+    <h2>Antes e depois, com o mesmo bundle</h2>
+    <p class="intro">No preview de produção, o mock pede <code>/runtime-config/forms.json</code> por HTTP com <code>cache: 'no-store'</code>. O exemplo altera apenas <code>clients → cliente-b → production-order → fields</code> no JSON servido, em <code>dist/runtime-config/forms.json</code>.</p>
     <div class="release-grid">
-      <article class="example"><h4>Cliente B · definição inicial</h4><div class="preview"><div class="field"><span>Product</span><div class="value"><strong>Product A</strong><span class="chevron" aria-hidden="true"></span></div></div><div class="field"><span>Production date</span><div class="value"><strong>Hoje</strong></div></div></div></article>
-      <article class="example"><h4>Cliente B · nova configuração</h4><div class="preview"><div class="field"><span>Planned date</span><div class="value"><strong>Hoje</strong></div></div><div class="field"><span>Product</span><div class="value"><strong>Product A</strong><span class="chevron" aria-hidden="true"></span></div></div></div></article>
+      <article class="example" aria-labelledby="config-before">
+        <div class="cardbody"><h3 id="config-before">Antes · Product primeiro</h3></div>
+        <pre tabindex="0" aria-label="Lista de campos antes da alteração"><code>{
+  "fields": [
+    {
+      "id": "productCode", "type": "select",
+      "label": "Product",
+      "optionsSource": "products", "defaultValue": "PRD-A"
+    },
+    {
+      "id": "productionDate", "type": "date",
+      "label": <mark>"Production date"</mark>,
+      "defaultValue": { "kind": "today" }
+    }
+  ]
+}</code></pre>
+        <div class="cardbody">
+          <p class="footnote">Production Order · Client B</p>
+          <div class="preview">
+            <div class="field"><span>Product</span><div class="value"><strong>Product A</strong><span class="chevron" aria-hidden="true"></span></div></div>
+            <div class="field"><span>Production date</span><div class="value"><strong>Hoje</strong></div></div>
+          </div>
+        </div>
+      </article>
+      <article class="example" aria-labelledby="config-after">
+        <div class="cardbody"><h3 id="config-after">Depois · Planned date primeiro</h3></div>
+        <pre tabindex="0" aria-label="Lista de campos depois da alteração"><code>{
+  "fields": [
+    {
+      "id": "productionDate", "type": "date",
+      "label": <mark>"Planned date"</mark>,
+      "defaultValue": { "kind": "today" }
+    },
+    {
+      "id": "productCode", "type": "select",
+      "label": "Product",
+      "optionsSource": "products", "defaultValue": "PRD-A"
+    }
+  ]
+}</code></pre>
+        <div class="cardbody">
+          <p class="footnote">Production Order · Client B</p>
+          <div class="preview">
+            <div class="field"><span>Planned date</span><div class="value"><strong>Hoje</strong></div></div>
+            <div class="field"><span>Product</span><div class="value"><strong>Product A</strong><span class="chevron" aria-hidden="true"></span></div></div>
+          </div>
+        </div>
+      </article>
     </div>
-    <p class="callout">A nova definição muda o rótulo de <strong>Production date</strong> para <strong>Planned date</strong> e coloca a data primeiro. A alteração aplica-se à Production Order do cliente B. O hash dos ficheiros JavaScript permite confirmar que o bundle é o mesmo.</p>
+    <p class="callout"><strong>Verificado no preview de produção.</strong> Ao reabrir a Production Order do cliente B, o formulário pediu a definição atualizada e apresentou a nova ordem e o novo rótulo. O cliente A manteve a sua definição. A quantidade fixa do cliente B continuou a ser <code>100</code> e o SHA-256 do JavaScript foi o mesmo antes e depois.</p>
   </div>
 </section>
 </main>
-<footer><div class="wrap">Engineering Evolution Challenge · Desenho da solução</div></footer>
+<footer><div class="wrap">Engineering Evolution Challenge · Arquitetura dos formulários</div></footer>
 </body>
 </html>
