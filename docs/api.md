@@ -2,7 +2,7 @@
 
 O backend é simulado em `src/mock-server`. As rotas de produtos e submissão respondem dentro do browser, com uma latência de ~400 ms. Os registos de produção e inspeção ficam em memória e perdem-se quando a página é recarregada. A rota de configuração é servida pelo Vite em desenvolvimento e no preview.
 
-Todas as datas usam o formato `YYYY-MM-DD`. "Hoje" é a data local do browser.
+As datas dos formulários usam o formato `YYYY-MM-DD`. "Hoje" é a data local do browser. Os exemplos de submissão assumem que a data local é `2026-12-11`. Para os experimentar, substitui `productionDate` e `inspectionDate` pela data local do dia.
 
 > **Nota:** os dois endpoints de negócio foram desenvolvidos por equipas diferentes em alturas diferentes, por isso **os formatos de erro não são iguais**. É uma inconsistência conhecida do backend e não está prevista a sua correção.
 
@@ -59,7 +59,7 @@ Devolve a definição completa para um cliente e um ecrã. Indica uma vez cada p
 | --- | --- |
 | `400` | Parâmetro em falta, vazio ou repetido. |
 | `404` | Cliente ou ecrã desconhecido. |
-| `405` | Método diferente de `GET`. |
+| `405` | Método diferente de `GET`. A resposta inclui `Allow: GET`. |
 | `500` | A configuração é inválida e o processo ainda não tem uma versão válida para servir. |
 | `503` | O ficheiro está indisponível e o processo ainda não tem uma versão válida para servir. |
 
@@ -67,7 +67,7 @@ Os erros devolvem `{ "message": "…" }`.
 
 ### Configuração em tempo de execução
 
-O servidor verifica `runtime-config/forms.json` a cada pedido e devolve a definição com `Cache-Control: no-store`. Quando o conteúdo muda, valida todas as definições base e todas as variantes antes de ativar o ficheiro por inteiro. Pedidos simultâneos partilham a mesma leitura. O ficheiro fica fora de `public` e de `dist`.
+Para pedidos com parâmetros válidos, o servidor verifica `runtime-config/forms.json` e devolve a definição com `Cache-Control: no-store`. Quando o conteúdo muda, valida todas as definições base e todas as variantes antes de ativar o ficheiro por inteiro. Pedidos simultâneos partilham a mesma leitura. O ficheiro fica fora de `public` e de `dist`.
 
 Se uma alteração for inválida ou o ficheiro ficar indisponível, o servidor regista a rejeição e continua a servir a última configuração válida. Uma resposta `200` indica `X-Form-Config-Status: active` quando serve a versão atual e `X-Form-Config-Status: fallback` quando serve a anterior. A configuração de recuperação fica em memória durante a vida do processo. Depois de reiniciar o servidor, é preciso ler um ficheiro válido para voltar a responder com `200`.
 
@@ -153,7 +153,7 @@ Regista uma inspeção de qualidade.
 
 ---
 
-## Outras respostas
+## Outras respostas do mock no browser
 
-- **404** `{ "message": "No route for <METHOD> <path>" }` quando o endpoint não existe.
+- **404** `{ "message": "No route for <METHOD> <path>" }` quando o par método e caminho não tem uma rota.
 - **500** `{ "message": "Internal server error" }` quando um handler falha.
