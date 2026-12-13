@@ -65,7 +65,7 @@ Os erros devolvem `{ "message": "…" }`.
 
 O mock consulta `/runtime-config/forms.json` por HTTP em cada pedido, com `cache: 'no-store'`. O JSON tem uma secção `base` indexada por ecrã e uma secção `clients` com as variantes por cliente. O Vite serve a versão em `public/runtime-config/forms.json` no modo de desenvolvimento. No preview de produção, usa a cópia estática em `dist/runtime-config/forms.json`.
 
-Depois de um único `npm run build`, serve `dist` com `npm run preview` e atualiza apenas o ficheiro JSON servido para alterar a definição sem reconstruir o JavaScript. Num alojamento separado, pode servir-se `/runtime-config/forms.json` a partir de outro diretório na mesma origem. O seletor de clientes e o consumo da definição pelos ecrãs serão ligados numa fase posterior.
+Depois de um único `npm run build`, serve `dist` com `npm run preview` e atualiza apenas o ficheiro JSON servido para alterar a definição sem reconstruir o JavaScript. Num alojamento separado, pode servir-se `/runtime-config/forms.json` a partir de outro diretório na mesma origem. Na aplicação, o seletor guarda o cliente no parâmetro `?client=`. Reabre o ecrã para carregar a definição atualizada.
 
 ---
 

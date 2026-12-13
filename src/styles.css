@@ -88,6 +88,23 @@ body {
   width: auto;
 }
 
+.client-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-x-short);
+  margin-left: auto;
+  color: var(--text-white);
+}
+
+.client-picker select {
+  padding: var(--spacing-tiny) var(--spacing-x-short);
+  font: inherit;
+  color: var(--text-main);
+  background: var(--background-layout-content);
+  border: 1px solid var(--borders-form-default);
+  border-radius: var(--corner-radius-medium);
+}
+
 .shellbar-title {
   display: flex;
   align-items: flex-end;
@@ -170,6 +187,20 @@ body {
   color: var(--text-emphasis);
 }
 
+.form-fields {
+  display: grid;
+  gap: var(--spacing-short);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form-field {
+  display: grid;
+  gap: var(--spacing-tiny);
+}
+
 .card label {
   display: flex;
   flex-direction: column;
@@ -241,4 +272,23 @@ body {
 .message {
   margin: 0;
   color: var(--text-main);
+}
+
+.message.error {
+  color: var(--semantic-negative-main);
+}
+
+.card [aria-invalid='true'] {
+  border-color: var(--borders-form-error);
+}
+
+.retry {
+  align-self: flex-start;
+  padding: var(--spacing-x-short) var(--spacing-short);
+  font: inherit;
+  color: var(--action-main);
+  background: var(--background-layout-content);
+  border: 1px solid var(--action-main);
+  border-radius: var(--corner-radius-rounded);
+  cursor: pointer;
 }
