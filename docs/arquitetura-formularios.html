@@ -98,6 +98,7 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
       <li><b>Submissão</b><span>O formulário reúne os valores editados e os valores fixos. A operação do ecrã envia o <code>POST</code> e devolve erros junto aos campos ou ao nível do formulário.</span></li>
     </ol>
     <p class="footnote">A aba determina o destino da submissão, <code>/api/production-orders</code> ou <code>/api/quality-inspections</code>. Cada operação adapta os seus erros de validação (<code>422</code> ou <code>400</code>) e apresenta conflitos <code>409</code> ao nível do formulário. O seletor serve para demonstrar as variantes. Numa aplicação autenticada, o servidor validaria o acesso ao cliente ativo.</p>
+    <p class="callout"><strong>Quando um pedido falha ou chega tarde.</strong> Uma resposta atrasada de outro cliente é ignorada. Se a ligação falhar ao guardar, o formulário conserva os valores e permite tentar de novo. Se a primeira tentativa tiver gravado a ordem e só a resposta se tiver perdido, a repetição apresenta o conflito devolvido pela API.</p>
   </div>
 </section>
 <section id="contrato">

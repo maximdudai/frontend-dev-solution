@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, inject, it, vi } from 'vitest';
 import { StrictMode } from 'react';
@@ -7,14 +7,24 @@ import { App } from './App';
 
 const formConfiguration = inject('formConfiguration');
 
-function renderApp(readConfiguration = async () => formConfiguration) {
+function renderApp({
+  readConfiguration = async () => formConfiguration,
+  intercept = (_url, forward) => forward(),
+}: {
+  readConfiguration?: () => Promise<string>;
+  intercept?: (url: string, forward: () => Promise<Response>) => Promise<Response>;
+} = {}) {
   const mockFetch = globalThis.fetch;
-  const transport = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-    if (typeof input !== 'string' || !input.startsWith('/api/form-definition?')) return mockFetch(input, init);
+  const transport = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    if (typeof input !== 'string') return mockFetch(input, init);
 
-    const query = new URL(input, window.location.origin).searchParams;
-    const result = await getFormDefinition(query, readConfiguration);
-    return Response.json(result.body, { status: result.status, headers: result.headers });
+    return intercept(input, async () => {
+      if (!input.startsWith('/api/form-definition?')) return mockFetch(input, init);
+
+      const query = new URL(input, window.location.origin).searchParams;
+      const result = await getFormDefinition(query, readConfiguration);
+      return Response.json(result.body, { status: result.status, headers: result.headers });
+    });
   });
   render(<StrictMode><App /></StrictMode>);
   return transport;
@@ -100,9 +110,11 @@ describe('configured forms', () => {
   it('allows retrying a failed configuration request', async () => {
     const user = userEvent.setup();
     let available = false;
-    renderApp(async () => {
-      if (!available) throw new Error('File not found');
-      return formConfiguration;
+    renderApp({
+      readConfiguration: async () => {
+        if (!available) throw new Error('File not found');
+        return formConfiguration;
+      },
     });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the form.');
@@ -131,5 +143,85 @@ describe('configured forms', () => {
       '/api/form-definition?clientId=cliente-b&screenId=quality-inspection', '/api/products',
       '/api/form-definition?clientId=cliente-a&screenId=quality-inspection', '/api/products',
     ]);
+  });
+
+  it('ignores a delayed response for the previous client after the current form is ready', async () => {
+    const user = userEvent.setup();
+    const previousUrl = '/api/form-definition?clientId=cliente-a&screenId=production-order';
+    let releaseResponse!: () => void;
+    const delay = new Promise<void>((resolve) => { releaseResponse = resolve; });
+    let previousResponse: Promise<Response> | undefined;
+    const transport = renderApp({
+      intercept(url, forward) {
+        if (url !== previousUrl) return forward();
+        previousResponse = delay.then(forward);
+        return previousResponse;
+      },
+    });
+
+    await waitFor(() => expect(transport).toHaveBeenCalledWith(previousUrl, { signal: expect.any(AbortSignal) }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Client' }), 'cliente-b');
+    const product = await screen.findByRole('combobox', { name: 'Product' });
+    await user.selectOptions(product, 'PRD-C');
+
+    await act(async () => {
+      releaseResponse();
+      const response = await previousResponse;
+      expect(response?.status).toBe(200);
+    });
+
+    expect(screen.getByRole('combobox', { name: 'Client' })).toHaveValue('cliente-b');
+    expect(screen.queryByRole('spinbutton', { name: 'Quantity' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Product' })).toHaveValue('PRD-C');
+    expect(transport.mock.calls.filter(([url]) => url === '/api/products')).toHaveLength(1);
+  });
+
+  it.each([
+    { scenario: 'the first request never reached the server', savedFirst: false },
+    { scenario: 'the server saved the order but the response was lost', savedFirst: true },
+  ])('preserves the form and handles a retry when $scenario', async ({ savedFirst }) => {
+    const user = userEvent.setup();
+    let firstSubmission = true;
+    let firstStatus: number | undefined;
+    const transport = renderApp({
+      async intercept(url, forward) {
+        if (url !== '/api/production-orders' || !firstSubmission) return forward();
+        firstSubmission = false;
+        if (savedFirst) firstStatus = (await forward()).status;
+        throw new TypeError('Network request failed');
+      },
+    });
+
+    const quantity = await screen.findByRole('spinbutton', { name: 'Quantity' });
+    const product = screen.getByRole('combobox', { name: 'Product' });
+    const date = screen.getByLabelText('Production date');
+    const save = screen.getByRole('button', { name: 'Save' });
+    await user.selectOptions(product, 'PRD-C');
+    await user.clear(quantity);
+    await user.type(quantity, '240');
+    fireEvent.change(date, { target: { value: '2999-01-01' } });
+    await user.click(save);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Error saving production order');
+    expect(firstStatus).toBe(savedFirst ? 201 : undefined);
+    expect(save).toBeEnabled();
+    expect(product).toHaveValue('PRD-C');
+    expect(quantity).toHaveValue(240);
+    expect(date).toHaveValue('2999-01-01');
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+
+    await user.click(save);
+    if (savedFirst) {
+      expect(await screen.findByText(/already exists for this product/)).toHaveAttribute('role', 'alert');
+      expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    } else {
+      expect(await screen.findByText('Saved')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    }
+
+    const payloads = transport.mock.calls.filter(([url]) => url === '/api/production-orders')
+      .map(([, request]) => JSON.parse(String(request?.body)));
+    const enteredValues = { productCode: 'PRD-C', quantity: 240, productionDate: '2999-01-01' };
+    expect(payloads).toEqual([enteredValues, enteredValues]);
   });
 });
