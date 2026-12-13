@@ -1,7 +1,7 @@
 // Executable documentation of the backend contract (see docs/api.md).
-import { describe, expect, inject, it } from 'vitest';
+import { describe, expect, inject, it, vi } from 'vitest';
 import { todayIso } from './db';
-import { getFormDefinition } from './form-definition';
+import { createFormDefinitionHandler } from './form-definition';
 
 const formConfiguration = inject('formConfiguration');
 
@@ -16,7 +16,7 @@ async function post(path: string, body: unknown) {
 
 describe('GET /api/form-definition', () => {
   function getDefinition(clientId: string, screenId: string, read = async () => formConfiguration) {
-    return getFormDefinition(new URLSearchParams({ clientId, screenId }), read);
+    return createFormDefinitionHandler(read)(new URLSearchParams({ clientId, screenId }));
   }
 
   it.each([
@@ -30,6 +30,7 @@ describe('GET /api/form-definition', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers?.['Cache-Control']).toBe('no-store');
+    expect(response.headers?.['X-Form-Config-Status']).toBe('active');
     expect(body).toStrictEqual({
       schemaVersion: 1, clientId, screenId, title: expect.any(String),
       fields: body.fields, ...(fixedValues === undefined ? {} : { fixedValues }),
@@ -39,13 +40,14 @@ describe('GET /api/form-definition', () => {
 
   it('uses the updated external configuration on the next request', async () => {
     let json = formConfiguration;
-    const read = async () => json;
+    const handler = createFormDefinitionHandler(async () => json);
+    const query = new URLSearchParams({ clientId: 'cliente-b', screenId: 'production-order' });
 
-    const first = await getDefinition('cliente-b', 'production-order', read);
+    const first = await handler(query);
     expect(first.body).toMatchObject({ fields: [{ label: 'Product' }, { label: 'Production date' }] });
 
     json = json.replaceAll('"label": "Production date"', '"label": "Planned date"');
-    const second = await getDefinition('cliente-b', 'production-order', read);
+    const second = await handler(query);
     expect(second.body).toMatchObject({ fields: [{ label: 'Product' }, { label: 'Planned date' }] });
   });
 
@@ -55,7 +57,8 @@ describe('GET /api/form-definition', () => {
     ['clientId=unknown&screenId=production-order', 404],
     ['clientId=cliente-a&screenId=unknown', 404],
   ])('rejects invalid selection %s', async (query, expectedStatus) => {
-    const response = await getFormDefinition(new URLSearchParams(query), async () => formConfiguration);
+    const handler = createFormDefinitionHandler(async () => formConfiguration);
+    const response = await handler(new URLSearchParams(query));
     expect(response.status).toBe(expectedStatus);
   });
 
@@ -76,6 +79,63 @@ describe('GET /api/form-definition', () => {
   it('reports an unavailable configuration file', async () => {
     const missing = () => Promise.reject(new Error('File not found'));
     expect((await getDefinition('cliente-a', 'production-order', missing)).status).toBe(503);
+  });
+
+  it('rejects the entire candidate if one variant is invalid, then activates a corrected candidate', async () => {
+    const clientA = new URLSearchParams({ clientId: 'cliente-a', screenId: 'production-order' });
+    const clientB = new URLSearchParams({ clientId: 'cliente-b', screenId: 'production-order' });
+    let contents = formConfiguration;
+    const onRejected = vi.fn();
+    const handler = createFormDefinitionHandler(async () => contents, onRejected);
+    const before = await handler(clientA);
+
+    const candidate = JSON.parse(formConfiguration);
+    candidate.base['production-order'].title = 'Planned Production Order';
+    delete candidate.clients['cliente-b']['production-order'].fixedValues;
+    contents = JSON.stringify(candidate);
+
+    const [fallbackA, fallbackB] = await Promise.all([handler(clientA), handler(clientB)]);
+    expect(fallbackA).toMatchObject({ status: 200, body: before.body, headers: { 'X-Form-Config-Status': 'fallback' } });
+    expect(fallbackB).toMatchObject({
+      status: 200,
+      body: { clientId: 'cliente-b', fixedValues: { quantity: 100 } },
+      headers: { 'X-Form-Config-Status': 'fallback' },
+    });
+    await handler(clientA);
+    expect(onRejected).toHaveBeenCalledTimes(1);
+    expect(onRejected).toHaveBeenCalledWith('Invalid form definition at clients.cliente-b.production-order.');
+
+    candidate.clients['cliente-b']['production-order'].fixedValues = { quantity: 150 };
+    contents = JSON.stringify(candidate);
+    expect(await handler(clientA)).toMatchObject({
+      status: 200, body: { title: 'Planned Production Order' }, headers: { 'X-Form-Config-Status': 'active' },
+    });
+    expect(await handler(clientB)).toMatchObject({ status: 200, body: { fixedValues: { quantity: 150 } } });
+  });
+
+  it('keeps the active configuration when the file is temporarily missing or incomplete', async () => {
+    const query = new URLSearchParams({ clientId: 'cliente-b', screenId: 'quality-inspection' });
+    let contents: string | undefined = formConfiguration;
+    const handler = createFormDefinitionHandler(async () => {
+      if (contents === undefined) throw new Error('File not found');
+      return contents;
+    });
+    const before = await handler(query);
+
+    for (const invalid of [undefined, '{']) {
+      contents = invalid;
+      expect(await handler(query)).toMatchObject({
+        status: 200, body: before.body, headers: { 'X-Form-Config-Status': 'fallback' },
+      });
+    }
+  });
+
+  it('reports invalid configuration on startup if there is no previous version to serve', async () => {
+    const candidate = JSON.parse(formConfiguration);
+    delete candidate.base['quality-inspection'];
+
+    const response = await getDefinition('cliente-a', 'production-order', async () => JSON.stringify(candidate));
+    expect(response).toMatchObject({ status: 500, body: { message: 'Invalid form configuration.' } });
   });
 });
 

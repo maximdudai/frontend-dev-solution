@@ -60,14 +60,16 @@ Devolve a definição completa para um cliente e um ecrã. Indica uma vez cada p
 | `400` | Parâmetro em falta, vazio ou repetido. |
 | `404` | Cliente ou ecrã desconhecido. |
 | `405` | Método diferente de `GET`. |
-| `500` | JSON inválido, versão incompatível ou definição inválida para os parâmetros pedidos. |
-| `503` | Ficheiro de configuração indisponível. |
+| `500` | A configuração é inválida e o processo ainda não tem uma versão válida para servir. |
+| `503` | O ficheiro está indisponível e o processo ainda não tem uma versão válida para servir. |
 
 Os erros devolvem `{ "message": "…" }`.
 
 ### Configuração em tempo de execução
 
-O servidor lê `runtime-config/forms.json` do disco a cada pedido e devolve a definição com `Cache-Control: no-store`. O JSON tem uma secção `base` indexada por ecrã e uma secção `clients` com as variantes por cliente. O ficheiro fica fora de `public` e de `dist`.
+O servidor verifica `runtime-config/forms.json` a cada pedido e devolve a definição com `Cache-Control: no-store`. Quando o conteúdo muda, valida todas as definições base e todas as variantes antes de ativar o ficheiro por inteiro. Pedidos simultâneos partilham a mesma leitura. O ficheiro fica fora de `public` e de `dist`.
+
+Se uma alteração for inválida ou o ficheiro ficar indisponível, o servidor regista a rejeição e continua a servir a última configuração válida. Uma resposta `200` indica `X-Form-Config-Status: active` quando serve a versão atual e `X-Form-Config-Status: fallback` quando serve a anterior. A configuração de recuperação fica em memória durante a vida do processo. Depois de reiniciar o servidor, é preciso ler um ficheiro válido para voltar a responder com `200`.
 
 Depois de um único `npm run build`, executa `npm run preview` e atualiza apenas `runtime-config/forms.json`. Na aplicação, o seletor guarda o cliente no parâmetro `?client=`. Reabre o ecrã para carregar a definição atualizada. Um alojamento do frontend para além deste preview precisa de servir também o endpoint de configuração na mesma origem.
 

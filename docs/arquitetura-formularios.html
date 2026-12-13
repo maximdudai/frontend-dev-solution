@@ -30,6 +30,7 @@ h4{font-size:1.04rem}
 section:not(.hero){padding-block:41px;border-top:1px solid #1e3b4a}
 .intro{max-width:76ch;color:var(--muted);margin-bottom:20px}
 .flow{list-style:none;padding:0;margin:24px 0 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.config-flow{grid-template-columns:repeat(3,minmax(0,1fr))}
 .flow li{padding:15px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
 .flow b{display:block;color:var(--mint);margin-bottom:5px}
 .flow span,.meta,.footnote,small{color:var(--muted);font-size:.9rem}
@@ -72,7 +73,7 @@ pre code{font:inherit;overflow-wrap:normal}
 .release-grid mark{color:var(--mint);background:transparent;font-weight:700}
 footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);font-size:.87rem}
 @media(max-width:750px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{align-items:flex-start;flex-direction:column;gap:3px;padding-block:9px}.top .wrap{gap:4px}.bar nav{max-width:100%}html{scroll-padding-top:105px}}
-@media(max-width:540px){.wrap{width:calc(100% - 28px)}.hero{padding-block:38px 28px}.lede{font-size:1rem}.example-grid,.release-grid{grid-template-columns:1fr}.contract th,.contract td{padding:8px 5px}nav a{padding:4px 8px}}
+@media(max-width:540px){.wrap{width:calc(100% - 28px)}.hero{padding-block:38px 28px}.lede{font-size:1rem}.example-grid,.release-grid,.config-flow{grid-template-columns:1fr}.contract th,.contract td{padding:8px 5px}nav a{padding:4px 8px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -80,7 +81,7 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
 <header class="top">
   <div class="wrap bar">
     <div class="brand"><span class="mark" aria-hidden="true"></span>Engineering Evolution Challenge</div>
-    <nav aria-label="Secções"><a href="#fluxo">Fluxo</a><a href="#contrato">Contrato JSON</a><a href="#variantes">Formulários</a><a href="#publicacao">Antes e depois</a></nav>
+    <nav aria-label="Secções"><a href="#fluxo">Fluxo</a><a href="#contrato">Contrato JSON</a><a href="#variantes">Formulários</a><a href="#publicacao">Antes e depois</a><a href="#recuperacao">Recuperação</a></nav>
   </div>
 </header>
 <main>
@@ -96,7 +97,7 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
     <h2>Do cliente à submissão</h2>
     <ol class="flow">
       <li><b>Cliente e ecrã</b><span>O seletor guarda o cliente em <code>?client=</code>. A aba ativa identifica o ecrã. Ao mudar um dos dois, a página inicia um novo formulário.</span></li>
-      <li><b>Definição efetiva</b><span><code>GET /api/form-definition</code> recebe <code>clientId</code> e <code>screenId</code>. O servidor lê o JSON e devolve só a variante pedida, usando a definição base quando aplicável.</span></li>
+      <li><b>Definição efetiva</b><span><code>GET /api/form-definition</code> recebe <code>clientId</code> e <code>screenId</code>. O servidor devolve a definição pedida a partir da última configuração que passou a validação.</span></li>
       <li><b>Formulário partilhado</b><span>A página valida a definição e, se necessário, carrega as opções em <code>GET /api/products</code>. O catálogo renderiza <code>select</code>, <code>number</code>, <code>date</code> e <code>radio</code> pela ordem de <code>fields</code>.</span></li>
       <li><b>Submissão</b><span>O formulário reúne os valores editados e os valores fixos. A operação do ecrã envia o <code>POST</code> e devolve erros junto aos campos ou ao nível do formulário.</span></li>
     </ol>
@@ -340,6 +341,18 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
       </article>
     </div>
     <p class="callout"><strong>Verificado no preview de produção.</strong> Ao reabrir a Production Order do cliente B, o formulário pediu a definição atualizada e apresentou a nova ordem e o novo rótulo. O cliente A manteve a sua definição. A quantidade fixa do cliente B continuou a ser <code>100</code> e o SHA-256 do JavaScript foi o mesmo antes e depois.</p>
+  </div>
+</section>
+<section id="recuperacao">
+  <div class="wrap">
+    <h2>Uma configuração inválida é rejeitada</h2>
+    <p class="intro">O servidor valida o ficheiro inteiro antes de o ativar, incluindo a configuração base e todas as variantes. A Production Order do cliente B mostra como a última versão válida mantém o formulário disponível.</p>
+    <ol class="flow config-flow">
+      <li><b>Configuração ativa</b><span><code>fixedValues.quantity</code> vale <code>100</code>. O formulário carrega e submete esse valor.</span></li>
+      <li><b>Candidato rejeitado</b><span>Remover <code>quantity</code> deixa a operação sem esse parâmetro obrigatório. A resposta continua a trazer <code>100</code> com <code>X-Form-Config-Status: fallback</code>.</span></li>
+      <li><b>Configuração corrigida</b><span>Ao repor a quantidade com <code>150</code>, o servidor ativa a versão corrigida. O pedido seguinte recebe <code>150</code> com <code>X-Form-Config-Status: active</code>.</span></li>
+    </ol>
+    <p class="footnote">A versão de recuperação fica em memória durante a vida do processo. Após um reinício, o servidor precisa de uma configuração válida no disco.</p>
   </div>
 </section>
 </main>

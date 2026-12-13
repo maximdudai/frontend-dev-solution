@@ -2,10 +2,14 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import { getFormDefinition } from './src/mock-server/form-definition';
+import { createFormDefinitionHandler } from './src/mock-server/form-definition';
 
 function serveFormDefinitions(server) {
   const configPath = resolve(server.config.root, 'runtime-config/forms.json');
+  const getFormDefinition = createFormDefinitionHandler(
+    () => readFile(configPath, 'utf8'),
+    (reason) => server.config.logger.warn(`[form-definition] ${reason}`),
+  );
 
   server.middlewares.use(async (request, response, next) => {
     const url = new URL(request.url, 'http://localhost');
@@ -18,7 +22,7 @@ function serveFormDefinitions(server) {
       return response.end(JSON.stringify({ message: 'Method not allowed.' }));
     }
 
-    const result = await getFormDefinition(url.searchParams, () => readFile(configPath, 'utf8'));
+    const result = await getFormDefinition(url.searchParams);
     response.statusCode = result.status;
     for (const [name, value] of Object.entries(result.headers ?? {})) response.setHeader(name, value);
     response.end(JSON.stringify(result.body));

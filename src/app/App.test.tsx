@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, inject, it, vi } from 'vitest';
 import { StrictMode } from 'react';
-import { getFormDefinition } from '../mock-server/form-definition';
+import { createFormDefinitionHandler } from '../mock-server/form-definition';
 import { App } from './App';
 
 const formConfiguration = inject('formConfiguration');
@@ -15,6 +15,7 @@ function renderApp({
   intercept?: (url: string, forward: () => Promise<Response>) => Promise<Response>;
 } = {}) {
   const mockFetch = globalThis.fetch;
+  const getFormDefinition = createFormDefinitionHandler(readConfiguration);
   const transport = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     if (typeof input !== 'string') return mockFetch(input, init);
 
@@ -22,7 +23,7 @@ function renderApp({
       if (!input.startsWith('/api/form-definition?')) return mockFetch(input, init);
 
       const query = new URL(input, window.location.origin).searchParams;
-      const result = await getFormDefinition(query, readConfiguration);
+      const result = await getFormDefinition(query);
       return Response.json(result.body, { status: result.status, headers: result.headers });
     });
   });
