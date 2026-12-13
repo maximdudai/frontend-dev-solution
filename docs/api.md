@@ -46,9 +46,11 @@ Devolve a definição completa para um cliente e um ecrã. Indica uma vez cada p
 ```
 
 - `fields` está na ordem de apresentação. Cada `id` é único e corresponde a um campo aceite pela operação.
-- `select` usa `optionsSource: "products"` para consultar `GET /api/products` ou `options` com pares `value` e `label`. `number` tem um valor inicial numérico. `date` usa `{ "kind": "today" }` para indicar a data local.
+- `select` usa `optionsSource: "products"` para consultar `GET /api/products` ou `options` com pares `value` e `label`. `radio` usa `options` locais. Em ambos os controlos, os valores das opções são únicos e incluem o `defaultValue`.
+- `number` tem um valor inicial numérico. `date` usa `{ "kind": "today" }` para indicar a data local.
 - `fixedValues` é opcional. Fornece valores da submissão para campos sem controlo editável. Cada parâmetro obrigatório da operação aparece em `fields` ou em `fixedValues`.
 - `cliente-a` usa as definições base. `cliente-b` tem uma variante completa para `production-order` e outra para `quality-inspection`. Um cliente conhecido sem variante para um ecrã recebe a respetiva definição base.
+- Em `quality-inspection`, o campo `result` aceita `select` ou `radio`. O cliente A usa `select` e o cliente B usa `radio`. A submissão continua a usar `result` com `APPROVED` ou `REJECTED`.
 - O corpo contém apenas a definição efetiva do par pedido. O ficheiro de configuração e as variantes dos outros clientes são tratados no servidor.
 
 **Erros**

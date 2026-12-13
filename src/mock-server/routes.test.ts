@@ -64,6 +64,15 @@ describe('GET /api/form-definition', () => {
     expect((await getDefinition('cliente-b', 'production-order', async () => config)).status).toBe(500);
   });
 
+  it('rejects repeated values in a radio group', async () => {
+    const config = JSON.parse(formConfiguration);
+    const radio = config.clients['cliente-b']['quality-inspection'].fields.find((field: { type: string }) => field.type === 'radio');
+    radio.options.push(radio.options[0]);
+
+    const response = await getDefinition('cliente-b', 'quality-inspection', async () => JSON.stringify(config));
+    expect(response.status).toBe(500);
+  });
+
   it('reports an unavailable configuration file', async () => {
     const missing = () => Promise.reject(new Error('File not found'));
     expect((await getDefinition('cliente-a', 'production-order', missing)).status).toBe(503);

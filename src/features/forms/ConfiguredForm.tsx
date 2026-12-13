@@ -4,6 +4,7 @@ import { submitOperation, type Screen, type SubmissionError } from './operations
 
 interface ControlProps {
   id: string;
+  label: string;
   value: string;
   options: FieldOption[];
   onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
@@ -11,14 +12,38 @@ interface ControlProps {
   'aria-describedby'?: string;
 }
 
+function LabelledControl({ label, type, options, ...props }: ControlProps & { type: 'select' | 'number' | 'date' }) {
+  return (
+    <>
+      <label htmlFor={props.id}>{label}</label>
+      {type === 'select' ? (
+        <select {...props} required>
+          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+      ) : <input {...props} type={type} required />}
+    </>
+  );
+}
+
+function RadioControl({ id, label, value, options, onChange, ...accessibility }: ControlProps) {
+  return (
+    <fieldset className="radio-field" {...accessibility}>
+      <legend>{label}</legend>
+      {options.map((option) => (
+        <label className="radio-option" key={option.value}>
+          <input type="radio" name={id} value={option.value} checked={value === option.value} onChange={onChange} required />
+          {option.label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 const controls = {
-  select: ({ options, ...props }: ControlProps) => (
-    <select {...props} required>
-      {options.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-    </select>
-  ),
-  number: ({ options: _options, ...props }: ControlProps) => <input {...props} type="number" required />,
-  date: ({ options: _options, ...props }: ControlProps) => <input {...props} type="date" required />,
+  select: (props: ControlProps) => <LabelledControl {...props} type="select" />,
+  number: (props: ControlProps) => <LabelledControl {...props} type="number" />,
+  date: (props: ControlProps) => <LabelledControl {...props} type="date" />,
+  radio: RadioControl,
 };
 
 function initialValues(fields: FormField[]): Record<string, string> {
@@ -66,12 +91,11 @@ export function ConfiguredForm({ definition, products, screen }: {
           const Control = controls[field.type];
           const id = `${formId}-${index}`;
           const fieldErrors = errors.filter((error) => error.field === field.id);
-          const options = field.type === 'select' ? ('options' in field ? field.options : products) : [];
+          const options = 'options' in field ? field.options : 'optionsSource' in field ? products : [];
 
           return (
             <div className="form-field" key={field.id}>
-              <label htmlFor={id}>{field.label}</label>
-              <Control id={id} value={values[field.id]} options={options}
+              <Control id={id} label={field.label} value={values[field.id]} options={options}
                 aria-invalid={fieldErrors.length > 0}
                 aria-describedby={fieldErrors.length ? `${id}-errors` : undefined}
                 onChange={(event) => {

@@ -77,20 +77,45 @@ describe('configured forms', () => {
 
     await user.click(screen.getByRole('button', { name: 'Quality Inspection' }));
     const inspection = await screen.findByRole('form', { name: 'Quality Inspection' });
-    const inspectionFields = within(inspection).getAllByText(/^(Check date|Product|Decision)$/, { selector: 'label' });
+    const inspectionFields = within(inspection).getAllByText(/^(Check date|Product|Decision)$/, { selector: 'label, legend' });
     expect(inspectionFields.map((label) => label.textContent)).toEqual(['Check date', 'Product', 'Decision']);
-    const decision = within(inspection).getByRole('combobox', { name: 'Decision' });
-    expect(within(decision).getAllByRole('option').map((option) => option.textContent)).toEqual(['Rejected', 'Approved']);
+    const decision = within(inspection).getByRole('group', { name: 'Decision' });
+    expect(within(decision).getAllByRole('radio').map((option) => option.getAttribute('value'))).toEqual(['REJECTED', 'APPROVED']);
+    expect(within(decision).getByRole('radio', { name: 'Approved' })).toBeChecked();
     expect(within(inspection).getByRole('combobox', { name: 'Product' })).toHaveValue('PRD-B');
-    await user.selectOptions(decision, 'REJECTED');
-    await user.click(within(inspection).getByRole('button', { name: 'Save' }));
-    expect(await within(inspection).findByText('Saved')).toBeInTheDocument();
-    const inspectionRequest = transport.mock.calls.find(([url]) => url === '/api/quality-inspections')?.[1];
-    expect(JSON.parse(String(inspectionRequest?.body))).toMatchObject({ result: 'REJECTED', productCode: 'PRD-B' });
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Client' }), 'cliente-a');
     expect(await screen.findByLabelText('Inspection date')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Result' })).toHaveValue('APPROVED');
+  });
+
+  it.each(['select', 'radio'] as const)('submits the same inspection result with a configured %s', async (type) => {
+    window.history.replaceState(null, '', '/?client=cliente-b');
+    const user = userEvent.setup();
+    const config = JSON.parse(formConfiguration);
+    const result = config.clients['cliente-b']['quality-inspection'].fields.find((field: { id: string }) => field.id === 'result');
+    result.type = type;
+    const transport = renderApp({ readConfiguration: async () => JSON.stringify(config) });
+
+    await user.click(screen.getByRole('button', { name: 'Quality Inspection' }));
+    const inspection = await screen.findByRole('form', { name: 'Quality Inspection' });
+    const form = within(inspection);
+
+    if (type === 'select') {
+      const decision = form.getByRole('combobox', { name: 'Decision' });
+      await user.selectOptions(decision, 'REJECTED');
+    } else {
+      const approved = form.getByRole('radio', { name: 'Approved' });
+      approved.focus();
+      await user.keyboard('{ArrowLeft}');
+      expect(form.getByRole('radio', { name: 'Rejected' })).toBeChecked();
+    }
+
+    const inspectionDate = form.getByLabelText<HTMLInputElement>('Check date').value;
+    await user.click(form.getByRole('button', { name: 'Save' }));
+    expect(await form.findByText('Saved')).toBeInTheDocument();
+    const request = transport.mock.calls.find(([url]) => url === '/api/quality-inspections')?.[1];
+    expect(JSON.parse(String(request?.body))).toEqual({ productCode: 'PRD-B', result: 'REJECTED', inspectionDate });
   });
 
   it('opens a client directly from the URL and attaches inspection errors to its renamed field', async () => {

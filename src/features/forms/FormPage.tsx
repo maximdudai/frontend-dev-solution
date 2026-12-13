@@ -13,7 +13,7 @@ async function loadForm(clientId: string, screen: Screen, signal: AbortSignal): 
 
   const definition = parseDefinition(await response.json(), clientId, screen, operations[screen].fields);
   signal.throwIfAborted();
-  const productFields = definition.fields.filter((field) => field.type === 'select' && 'optionsSource' in field);
+  const productFields = definition.fields.filter((field) => 'optionsSource' in field);
   if (!productFields.length) return { definition, products: [] };
 
   const productResponse = await fetch('/api/products', { signal });

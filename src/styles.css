@@ -210,7 +210,7 @@ body {
   color: var(--text-main);
 }
 
-.card input,
+.card input:not([type='radio']),
 .card select {
   box-sizing: border-box;
   height: var(--control-height);
@@ -222,15 +222,39 @@ body {
   border-radius: var(--corner-radius-medium);
 }
 
-.card input:hover,
+.card input:not([type='radio']):hover,
 .card select:hover {
   border-color: var(--action-main);
 }
 
-.card input:focus,
+.card input:not([type='radio']):focus,
 .card select:focus {
   outline: none;
   border-color: var(--action-focus);
+}
+
+.radio-field {
+  display: grid;
+  gap: var(--spacing-tiny);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.radio-field legend {
+  padding: 0 0 var(--spacing-tiny);
+}
+
+.card .radio-option {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-x-short);
+}
+
+.radio-option input {
+  margin: 0;
+  accent-color: var(--action-main);
 }
 
 .card button[type='submit'] {

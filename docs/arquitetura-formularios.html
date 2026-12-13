@@ -52,6 +52,9 @@ p code,td code{padding:2px 4px;background:#0b202e;border-radius:4px}
 .value{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;background:var(--input);padding:5px 10px;color:var(--text);min-height:35px}
 .value strong{font-weight:550}
 .chevron{width:7px;height:7px;border:solid var(--blue);border-width:0 1px 1px 0;transform:rotate(45deg);margin:0 2px 3px 8px}
+.radio-preview{display:grid;gap:4px;list-style:none;padding:0;margin:0;color:var(--text)}
+.radio-preview li{display:flex;align-items:center;gap:8px}
+.radio-preview li span{color:var(--blue)}
 small{font-size:.77rem}
 .meta{margin-top:9px}
 details{border-top:1px solid var(--line)}
@@ -94,7 +97,7 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
     <ol class="flow">
       <li><b>Cliente e ecrã</b><span>O seletor guarda o cliente em <code>?client=</code>. A aba ativa identifica o ecrã. Ao mudar um dos dois, a página inicia um novo formulário.</span></li>
       <li><b>Definição efetiva</b><span><code>GET /api/form-definition</code> recebe <code>clientId</code> e <code>screenId</code>. O servidor lê o JSON e devolve só a variante pedida, usando a definição base quando aplicável.</span></li>
-      <li><b>Formulário partilhado</b><span>A página valida a definição e, se necessário, carrega as opções em <code>GET /api/products</code>. O catálogo renderiza <code>select</code>, <code>number</code> e <code>date</code> pela ordem de <code>fields</code>.</span></li>
+      <li><b>Formulário partilhado</b><span>A página valida a definição e, se necessário, carrega as opções em <code>GET /api/products</code>. O catálogo renderiza <code>select</code>, <code>number</code>, <code>date</code> e <code>radio</code> pela ordem de <code>fields</code>.</span></li>
       <li><b>Submissão</b><span>O formulário reúne os valores editados e os valores fixos. A operação do ecrã envia o <code>POST</code> e devolve erros junto aos campos ou ao nível do formulário.</span></li>
     </ol>
     <p class="footnote">A aba determina o destino da submissão, <code>/api/production-orders</code> ou <code>/api/quality-inspections</code>. Cada operação adapta os seus erros de validação (<code>422</code> ou <code>400</code>) e apresenta conflitos <code>409</code> ao nível do formulário. O seletor serve para demonstrar as variantes. Numa aplicação autenticada, o servidor validaria o acesso ao cliente ativo.</p>
@@ -147,7 +150,7 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
         <tr><td><code>clientId</code>, <code>screenId</code>, <code>title</code></td><td>Identificam a definição efetiva e o título apresentado no formulário.</td></tr>
         <tr><td><code>fields</code></td><td>Lista ordenada de controlos editáveis. Cada <code>id</code> é único e corresponde a um campo aceite pela operação. O <code>type</code> determina o componente e as propriedades admitidas.</td></tr>
         <tr><td><code>defaultValue</code></td><td>Valor inicial editável. Para datas, <code>{"kind":"today"}</code> resolve para a data local no formato <code>YYYY-MM-DD</code>.</td></tr>
-        <tr><td><code>optionsSource</code> ou <code>options</code></td><td>Cada <code>select</code> tem uma origem. <code>products</code> resolve para <code>GET /api/products</code>. As opções locais usam pares <code>value</code> e <code>label</code>.</td></tr>
+        <tr><td><code>optionsSource</code> ou <code>options</code></td><td>O <code>select</code> pode usar <code>products</code> para consultar <code>GET /api/products</code>. Tanto o <code>select</code> como o <code>radio</code> aceitam opções locais com pares <code>value</code> e <code>label</code>.</td></tr>
         <tr><td><code>fixedValues</code></td><td>Opcional. Contém valores incluídos na submissão sem um controlo editável. Cada chave pertence à operação e tem de estar ausente de <code>fields</code>.</td></tr>
       </tbody>
     </table>
@@ -238,7 +241,7 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
 }</code></pre></details>
 </article><article class="example" data-client="cliente-b" data-screen="quality-inspection" aria-labelledby="example-3">
   <div class="cardbody"><h4 id="example-3">Cliente B</h4>
-  <div class="preview"><div class="field"><span>Check date</span><div class="value"><strong>Hoje</strong></div></div><div class="field"><span>Product</span><div class="value"><strong>Product B</strong><span class="chevron" aria-hidden="true"></span></div></div><div class="field"><span>Decision</span><div class="value"><strong>Approved</strong><span class="chevron" aria-hidden="true"></span></div><small>Opções por ordem · Rejected / Approved</small></div></div></div>
+  <div class="preview"><div class="field"><span>Check date</span><div class="value"><strong>Hoje</strong></div></div><div class="field"><span>Product</span><div class="value"><strong>Product B</strong><span class="chevron" aria-hidden="true"></span></div></div><div class="field"><span>Decision</span><ul class="radio-preview"><li><span aria-hidden="true">○</span> Rejected</li><li><span aria-hidden="true">◉</span> Approved <small>Selecionado</small></li></ul></div></div></div>
   <details><summary>Resposta JSON</summary><pre tabindex="0" aria-label="Resposta JSON"><code>{
   &quot;schemaVersion&quot;: 1,
   &quot;clientId&quot;: &quot;cliente-b&quot;,
@@ -262,7 +265,7 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
     },
     {
       &quot;id&quot;: &quot;result&quot;,
-      &quot;type&quot;: &quot;select&quot;,
+      &quot;type&quot;: &quot;radio&quot;,
       &quot;label&quot;: &quot;Decision&quot;,
       &quot;options&quot;: [
         {
@@ -279,6 +282,7 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
   ]
 }</code></pre></details>
 </article></div></div>
+    <p class="callout"><strong>O mesmo campo, dois controlos.</strong> Na Quality Inspection, o cliente A usa <code>select</code> e o cliente B usa <code>radio</code>. Os dois submetem <code>result</code> como <code>APPROVED</code> ou <code>REJECTED</code>. O primeiro deployment disponibiliza o novo componente. Depois disso, mudar o <code>type</code> de <code>result</code> é uma alteração de configuração.</p>
   </div>
 </section>
 <section id="publicacao">

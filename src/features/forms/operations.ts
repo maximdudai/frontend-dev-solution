@@ -34,13 +34,13 @@ function readInspectionErrors(body: unknown, status: number): SubmissionError[] 
 export const operations = {
   'production-order': {
     endpoint: '/api/production-orders',
-    fields: { productCode: 'select', quantity: 'number', productionDate: 'date' },
+    fields: { productCode: ['select'], quantity: ['number'], productionDate: ['date'] },
     fallback: 'Error saving production order',
     readErrors: readProductionErrors,
   },
   'quality-inspection': {
     endpoint: '/api/quality-inspections',
-    fields: { productCode: 'select', result: 'select', inspectionDate: 'date' },
+    fields: { productCode: ['select'], result: ['select', 'radio'], inspectionDate: ['date'] },
     fallback: 'Error saving inspection',
     readErrors: readInspectionErrors,
   },

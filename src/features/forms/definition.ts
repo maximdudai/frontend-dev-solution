@@ -8,14 +8,12 @@ type Field = { id: string; label: string };
 export type FormField = Field & (
   | { type: 'number'; defaultValue: number }
   | { type: 'date'; defaultValue: { kind: 'today' } }
-  | ({ type: 'select'; defaultValue: string } & (
-      | { optionsSource: 'products' }
-      | { options: FieldOption[] }
-    ))
+  | { type: 'select'; defaultValue: string; optionsSource: 'products' }
+  | { type: 'select' | 'radio'; defaultValue: string; options: FieldOption[] }
 );
 
 export type FormValues = Record<string, string | number>;
-export type FieldTypes = Record<string, FormField['type']>;
+export type FieldTypes = Record<string, readonly FormField['type'][]>;
 
 export interface FormDefinition {
   title: string;
@@ -33,7 +31,7 @@ function isOption(value: unknown): value is FieldOption {
 
 function isFormField(value: unknown, types: FieldTypes): value is FormField {
   if (!isRecord(value) || typeof value.id !== 'string' || typeof value.label !== 'string' || !value.label.trim()
-    || !Object.hasOwn(types, value.id) || types[value.id] !== value.type) return false;
+    || !Object.hasOwn(types, value.id) || !types[value.id].some((type) => type === value.type)) return false;
 
   const { defaultValue, optionsSource, options } = value;
   switch (value.type) {
@@ -42,8 +40,9 @@ function isFormField(value: unknown, types: FieldTypes): value is FormField {
     case 'date':
       return isRecord(defaultValue) && defaultValue.kind === 'today';
     case 'select':
+    case 'radio':
       if (typeof defaultValue !== 'string') return false;
-      if (optionsSource === 'products') return options === undefined;
+      if (optionsSource === 'products') return value.type === 'select' && options === undefined;
       return optionsSource === undefined && Array.isArray(options) && options.every(isOption)
         && new Set(options.map((option) => option.value)).size === options.length
         && options.some((option) => option.value === defaultValue);
@@ -60,7 +59,7 @@ function hasExpectedValues(fields: FormField[], fixedValues: unknown, types: Fie
     if (!isRecord(fixedValues)) return false;
     for (const [id, value] of Object.entries(fixedValues)) {
       if (!Object.hasOwn(types, id) || ids.has(id)) return false;
-      if (types[id] === 'number' ? typeof value !== 'number' || !Number.isFinite(value) : typeof value !== 'string') return false;
+      if (types[id].includes('number') ? typeof value !== 'number' || !Number.isFinite(value) : typeof value !== 'string') return false;
       ids.add(id);
     }
   }

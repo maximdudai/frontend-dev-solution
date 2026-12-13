@@ -110,7 +110,7 @@
           },
           {
             "id": "result",
-            "type": "select",
+            "type": "radio",
             "label": "Decision",
             "options": [
               {

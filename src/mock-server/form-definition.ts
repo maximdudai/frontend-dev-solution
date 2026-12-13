@@ -1,11 +1,12 @@
 import { MAX_PLANT_CAPACITY, db } from './db';
 import type { MockResponse } from './routes';
 
-type FieldType = 'select' | 'number' | 'date';
+type FieldType = 'select' | 'radio' | 'number' | 'date';
+type FieldTypes = Record<string, readonly FieldType[]>;
 
-const operationFields: Record<string, Record<string, FieldType>> = {
-  'production-order': { productCode: 'select', quantity: 'number', productionDate: 'date' },
-  'quality-inspection': { productCode: 'select', result: 'select', inspectionDate: 'date' },
+const operationFields: Record<string, FieldTypes> = {
+  'production-order': { productCode: ['select'], quantity: ['number'], productionDate: ['date'] },
+  'quality-inspection': { productCode: ['select'], result: ['select', 'radio'], inspectionDate: ['date'] },
 };
 
 const headers = { 'Cache-Control': 'no-store' };
@@ -27,12 +28,12 @@ function isOperationValue(id: string, value: unknown): boolean {
   }
 }
 
-function isField(field: unknown, requiredFields: Record<string, FieldType>): field is { id: string } {
+function isField(field: unknown, requiredFields: FieldTypes): field is { id: string } {
   if (!isRecord(field) || typeof field.id !== 'string' || typeof field.label !== 'string' || !field.label.trim()) {
     return false;
   }
 
-  if (!Object.hasOwn(requiredFields, field.id) || field.type !== requiredFields[field.id]) return false;
+  if (!Object.hasOwn(requiredFields, field.id) || !requiredFields[field.id].some((type) => type === field.type)) return false;
 
   const { id, defaultValue, options, optionsSource } = field;
   switch (field.type) {
@@ -41,17 +42,20 @@ function isField(field: unknown, requiredFields: Record<string, FieldType>): fie
     case 'number':
       return isOperationValue(id, defaultValue);
     case 'select':
+    case 'radio':
       if (!isOperationValue(id, defaultValue)) return false;
-      if (optionsSource === 'products') return id === 'productCode' && options === undefined;
+      if (optionsSource === 'products') return field.type === 'select' && id === 'productCode' && options === undefined;
       if (optionsSource !== undefined || !Array.isArray(options)) return false;
       return options.every((option) => isRecord(option) && typeof option.label === 'string' && !!option.label.trim()
-        && isOperationValue(id, option.value)) && options.some((option) => option.value === defaultValue);
+        && isOperationValue(id, option.value))
+        && new Set(options.map((option) => option.value)).size === options.length
+        && options.some((option) => option.value === defaultValue);
     default:
       return false;
   }
 }
 
-function isDefinition(definition: unknown, requiredFields: Record<string, FieldType>): definition is Record<string, unknown> {
+function isDefinition(definition: unknown, requiredFields: FieldTypes): definition is Record<string, unknown> {
   if (!isRecord(definition) || typeof definition.title !== 'string' || !definition.title.trim()
     || !Array.isArray(definition.fields)) return false;
 
