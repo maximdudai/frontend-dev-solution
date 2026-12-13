@@ -1,0 +1,244 @@
+/*
+ * Visual identity of the BRAINR design system (GraphicaDS).
+ * The custom properties below mirror its tokens; reuse them if you add
+ * new UI so the app stays consistent.
+ */
+:root {
+  /* Brand */
+  --primary-main: #003f5a;
+  --action-lightest: #ebf2fa;
+  --action-main: #0a6ed1;
+  --action-dark: #185bab;
+  --action-darker: #1c4986;
+  --action-focus: #0854a0;
+  --disabled-active: #9fb3e9;
+  --disabled-default: #d3d3d3;
+
+  /* Semantic */
+  --semantic-negative-light: #f9ebeb;
+  --semantic-negative-main: #bb0000;
+  --semantic-critical-light: #f9f2ec;
+  --semantic-critical-main: #e9730c;
+  --semantic-positive-light: #e5fbee;
+  --semantic-positive-main: #358f67;
+  --semantic-information-light: #ebf2fa;
+  --semantic-information-main: #0a6ed1;
+
+  /* Text */
+  --text-main: #32363a;
+  --text-emphasis: #354a5f;
+  --text-secondary: #6a6d70;
+  --text-white: #fff;
+  --text-shellbar-subtitle: #d1e8ff;
+
+  /* Surfaces and borders */
+  --background-layout-base: #f2f2f2;
+  --background-layout-content: #fff;
+  --background-tab-line: #0a6ed1;
+  --borders-card: #e5e5e5;
+  --borders-tabs: #d3d3d3;
+  --borders-form-default: #89919a;
+  --borders-form-error: #bb0000;
+  --shadow-card: 0 2px 4px 0 rgb(0 0 0 / 5%);
+
+  /* Shape and spacing */
+  --corner-radius-soft: 4px;
+  --corner-radius-medium: 8px;
+  --corner-radius-high: 12px;
+  --corner-radius-rounded: 100px;
+  --spacing-tiny: 4px;
+  --spacing-x-short: 8px;
+  --spacing-short: 16px;
+  --spacing-medium: 24px;
+  --spacing-large: 32px;
+  --control-height: 36px;
+
+  /* Typography ("72" is the design-system font; falls back when not installed) */
+  --font-family: '72', '72full', Arial, Helvetica, sans-serif;
+  --text-200: 12px;
+  --text-300: 14px;
+  --text-400: 16px;
+  --line-height-20: 20px;
+
+  font-family: var(--font-family);
+  font-size: var(--text-300);
+  line-height: var(--line-height-20);
+  color: var(--text-main);
+  background: var(--background-layout-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+}
+
+/* Shell bar ---------------------------------------------------------------- */
+
+.shellbar {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 var(--spacing-large);
+  background: var(--primary-main);
+}
+
+.shellbar-logo {
+  display: block;
+  height: 17px;
+  width: auto;
+}
+
+.shellbar-title {
+  display: flex;
+  align-items: flex-end;
+  height: 17px;
+  margin: 0 0 0 var(--spacing-tiny);
+  font-size: var(--text-300);
+  font-weight: normal;
+  line-height: 1;
+  color: var(--text-shellbar-subtitle);
+}
+
+/* Tabs --------------------------------------------------------------------- */
+
+.tabs {
+  display: flex;
+  padding: 0 var(--spacing-large);
+  background: var(--background-layout-base);
+  border-bottom: 1px solid var(--borders-tabs);
+}
+
+.tab {
+  position: relative;
+  font: inherit;
+  color: var(--text-main);
+  background: none;
+  border: none;
+  padding: var(--spacing-short);
+  cursor: pointer;
+}
+
+.tab:hover:not(.active) {
+  color: var(--action-main);
+}
+
+.tab.active {
+  color: var(--action-main);
+}
+
+.tab.active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  width: 30px;
+  height: 3px;
+  transform: translateX(-50%);
+  border-radius: var(--corner-radius-soft) var(--corner-radius-soft) 0 0;
+  background: var(--background-tab-line);
+}
+
+.tab:focus-visible {
+  outline: 1px solid var(--action-focus);
+  outline-offset: -4px;
+  border-radius: var(--corner-radius-medium);
+}
+
+/* Content ------------------------------------------------------------------ */
+
+.content {
+  max-width: 560px;
+  margin: var(--spacing-medium) auto;
+  padding: 0 var(--spacing-short);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-short);
+  background: var(--background-layout-content);
+  border: 1px solid var(--borders-card);
+  border-radius: var(--corner-radius-high);
+  box-shadow: var(--shadow-card);
+  padding: var(--spacing-short);
+}
+
+.card h2 {
+  margin: 0;
+  font-size: var(--text-400);
+  font-weight: 700;
+  color: var(--text-emphasis);
+}
+
+.card label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-tiny);
+  font-size: var(--text-300);
+  line-height: var(--line-height-20);
+  color: var(--text-main);
+}
+
+.card input,
+.card select {
+  box-sizing: border-box;
+  height: var(--control-height);
+  font: inherit;
+  color: var(--text-main);
+  background: var(--background-layout-content);
+  padding: 0 var(--spacing-x-short);
+  border: 1px solid var(--borders-form-default);
+  border-radius: var(--corner-radius-medium);
+}
+
+.card input:hover,
+.card select:hover {
+  border-color: var(--action-main);
+}
+
+.card input:focus,
+.card select:focus {
+  outline: none;
+  border-color: var(--action-focus);
+}
+
+.card button[type='submit'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-end;
+  min-height: var(--control-height);
+  font: inherit;
+  padding: var(--spacing-x-short) var(--spacing-short);
+  border: 1px solid var(--action-main);
+  border-radius: var(--corner-radius-rounded);
+  background: var(--action-main);
+  color: var(--text-white);
+  cursor: pointer;
+}
+
+.card button[type='submit']:hover {
+  background: var(--action-dark);
+  border-color: var(--action-dark);
+}
+
+.card button[type='submit']:active {
+  background: var(--action-darker);
+  border-color: var(--action-darker);
+}
+
+.card button[type='submit']:focus-visible {
+  outline: 1px solid var(--action-focus);
+  outline-offset: 1px;
+}
+
+.card button[type='submit']:disabled {
+  background: var(--disabled-active);
+  border-color: var(--disabled-active);
+  cursor: default;
+}
+
+.message {
+  margin: 0;
+  color: var(--text-main);
+}
