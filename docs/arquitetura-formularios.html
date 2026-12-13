@@ -288,27 +288,17 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
 </section>
 <section id="publicacao">
   <div class="wrap">
-    <h2>Antes e depois, com o mesmo bundle</h2>
-    <p class="intro">No preview de produção, o servidor lê <code>runtime-config/forms.json</code> a cada pedido e devolve a definição com <code>Cache-Control: no-store</code>. O exemplo altera apenas <code>clients → cliente-b → production-order → fields</code> nesse ficheiro, que fica fora de <code>dist</code>.</p>
+    <h2>Mudar um rótulo sem recompilar</h2>
+    <p class="intro">Na <strong>Production Order do cliente B</strong>, alteramos só a propriedade <code>label</code> do campo <code>productionDate</code> em <code>runtime-config/forms.json</code>. Os excertos mostram o mesmo campo antes e depois.</p>
     <div class="release-grid">
       <article class="example" aria-labelledby="config-before">
-        <div class="cardbody"><h3 id="config-before">Antes · Product primeiro</h3></div>
-        <pre tabindex="0" aria-label="Lista de campos antes da alteração"><code>{
-  "fields": [
-    {
-      "id": "productCode", "type": "select",
-      "label": "Product",
-      "optionsSource": "products", "defaultValue": "PRD-A"
-    },
-    {
-      "id": "productionDate", "type": "date",
-      "label": <mark>"Production date"</mark>,
-      "defaultValue": { "kind": "today" }
-    }
-  ]
+        <div class="cardbody"><h3 id="config-before">Antes</h3></div>
+        <pre tabindex="0" aria-label="Excerto JSON antes da alteração"><code>{
+  "id": "productionDate",
+  "label": <mark>"Production date"</mark>
 }</code></pre>
         <div class="cardbody">
-          <p class="footnote">Production Order · Client B</p>
+          <p class="footnote">No formulário</p>
           <div class="preview">
             <div class="field"><span>Product</span><div class="value"><strong>Product A</strong><span class="chevron" aria-hidden="true"></span></div></div>
             <div class="field"><span>Production date</span><div class="value"><strong>Hoje</strong></div></div>
@@ -316,31 +306,21 @@ footer{padding-block:20px 30px;border-top:1px solid #1e3b4a;color:var(--muted);f
         </div>
       </article>
       <article class="example" aria-labelledby="config-after">
-        <div class="cardbody"><h3 id="config-after">Depois · Planned date primeiro</h3></div>
-        <pre tabindex="0" aria-label="Lista de campos depois da alteração"><code>{
-  "fields": [
-    {
-      "id": "productionDate", "type": "date",
-      "label": <mark>"Planned date"</mark>,
-      "defaultValue": { "kind": "today" }
-    },
-    {
-      "id": "productCode", "type": "select",
-      "label": "Product",
-      "optionsSource": "products", "defaultValue": "PRD-A"
-    }
-  ]
+        <div class="cardbody"><h3 id="config-after">Depois</h3></div>
+        <pre tabindex="0" aria-label="Excerto JSON depois da alteração"><code>{
+  "id": "productionDate",
+  "label": <mark>"Planned date"</mark>
 }</code></pre>
         <div class="cardbody">
-          <p class="footnote">Production Order · Client B</p>
+          <p class="footnote">No formulário</p>
           <div class="preview">
-            <div class="field"><span>Planned date</span><div class="value"><strong>Hoje</strong></div></div>
             <div class="field"><span>Product</span><div class="value"><strong>Product A</strong><span class="chevron" aria-hidden="true"></span></div></div>
+            <div class="field"><span>Planned date</span><div class="value"><strong>Hoje</strong></div></div>
           </div>
         </div>
       </article>
     </div>
-    <p class="callout"><strong>Verificado no preview de produção.</strong> Ao reabrir a Production Order do cliente B, o formulário pediu a definição atualizada e apresentou a nova ordem e o novo rótulo. O cliente A manteve a sua definição. A quantidade fixa do cliente B continuou a ser <code>100</code> e o SHA-256 do JavaScript foi o mesmo antes e depois.</p>
+    <p class="callout"><strong>O que acontece ao reabrir o ecrã.</strong> O servidor lê o JSON atualizado e devolve o novo rótulo. O mesmo código React passa a mostrar <strong>Planned date</strong>. No preview de produção, verificámos que o ficheiro JavaScript foi o mesmo antes e depois.</p>
   </div>
 </section>
 <section id="recuperacao">
