@@ -34,11 +34,13 @@ async function readBody(input: RequestInfo | URL, init?: RequestInit): Promise<u
   }
 }
 
-function toResponse({ status, body }: MockResponse): Response {
+function toResponse({ status, body, headers }: MockResponse): Response {
   const hasBody = body !== undefined && status !== 204;
+  const responseHeaders = new Headers(headers);
+  if (hasBody) responseHeaders.set('Content-Type', 'application/json');
   return new Response(hasBody ? JSON.stringify(body) : null, {
     status,
-    headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
+    headers: responseHeaders,
   });
 }
 
@@ -70,7 +72,7 @@ export function installMockServer({ latencyMs = 400 }: MockServerOptions = {}): 
     }
 
     try {
-      return toResponse(route.handle({ method, path: url.pathname, query: url.searchParams, body }));
+      return toResponse(await route.handle({ method, path: url.pathname, query: url.searchParams, body }));
     } catch (error) {
       console.error('[mock-server]', error);
       return toResponse({ status: 500, body: { message: 'Internal server error' } });

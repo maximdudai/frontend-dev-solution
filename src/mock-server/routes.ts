@@ -5,11 +5,13 @@
 // different times, so their error formats differ. This is a known legacy
 // inconsistency of the backend and is not expected to change soon.
 
-import { db, nextId, todayIso, type InspectionResult } from './db';
+import { db, MAX_PLANT_CAPACITY, nextId, todayIso, type InspectionResult } from './db';
+import { getFormDefinition } from './form-definition';
 
 export interface MockResponse {
   status: number;
   body?: unknown;
+  headers?: Record<string, string>;
 }
 
 export interface MockRequest {
@@ -22,7 +24,7 @@ export interface MockRequest {
 export interface Route {
   method: string;
   path: string;
-  handle: (request: MockRequest) => MockResponse;
+  handle: (request: MockRequest) => MockResponse | Promise<MockResponse>;
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -48,8 +50,6 @@ const listProducts: Route = {
 // POST /api/production-orders
 // Errors: 422 / 409 with { errors: [{ field, code, message }] }
 // ---------------------------------------------------------------------------
-const MAX_PLANT_CAPACITY = 5000;
-
 const createProductionOrder: Route = {
   method: 'POST',
   path: '/api/production-orders',
@@ -168,4 +168,4 @@ const createQualityInspection: Route = {
   },
 };
 
-export const routes: Route[] = [listProducts, createProductionOrder, createQualityInspection];
+export const routes: Route[] = [getFormDefinition, listProducts, createProductionOrder, createQualityInspection];

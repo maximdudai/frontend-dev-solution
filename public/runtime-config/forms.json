@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "base": {
+    "production-order": {
+      "title": "Production Order",
+      "fields": [
+        {
+          "id": "productCode",
+          "type": "select",
+          "label": "Product",
+          "optionsSource": "products",
+          "defaultValue": "PRD-A"
+        },
+        {
+          "id": "quantity",
+          "type": "number",
+          "label": "Quantity",
+          "defaultValue": 100
+        },
+        {
+          "id": "productionDate",
+          "type": "date",
+          "label": "Production date",
+          "defaultValue": {
+            "kind": "today"
+          }
+        }
+      ]
+    },
+    "quality-inspection": {
+      "title": "Quality Inspection",
+      "fields": [
+        {
+          "id": "productCode",
+          "type": "select",
+          "label": "Product",
+          "optionsSource": "products",
+          "defaultValue": "PRD-B"
+        },
+        {
+          "id": "result",
+          "type": "select",
+          "label": "Result",
+          "options": [
+            {
+              "value": "APPROVED",
+              "label": "Approved"
+            },
+            {
+              "value": "REJECTED",
+              "label": "Rejected"
+            }
+          ],
+          "defaultValue": "APPROVED"
+        },
+        {
+          "id": "inspectionDate",
+          "type": "date",
+          "label": "Inspection date",
+          "defaultValue": {
+            "kind": "today"
+          }
+        }
+      ]
+    }
+  },
+  "clients": {
+    "cliente-a": {},
+    "cliente-b": {
+      "production-order": {
+        "title": "Production Order",
+        "fields": [
+          {
+            "id": "productCode",
+            "type": "select",
+            "label": "Product",
+            "optionsSource": "products",
+            "defaultValue": "PRD-A"
+          },
+          {
+            "id": "productionDate",
+            "type": "date",
+            "label": "Production date",
+            "defaultValue": {
+              "kind": "today"
+            }
+          }
+        ],
+        "fixedValues": {
+          "quantity": 100
+        }
+      },
+      "quality-inspection": {
+        "title": "Quality Inspection",
+        "fields": [
+          {
+            "id": "inspectionDate",
+            "type": "date",
+            "label": "Check date",
+            "defaultValue": {
+              "kind": "today"
+            }
+          },
+          {
+            "id": "productCode",
+            "type": "select",
+            "label": "Product",
+            "optionsSource": "products",
+            "defaultValue": "PRD-B"
+          },
+          {
+            "id": "result",
+            "type": "select",
+            "label": "Decision",
+            "options": [
+              {
+                "value": "REJECTED",
+                "label": "Rejected"
+              },
+              {
+                "value": "APPROVED",
+                "label": "Approved"
+              }
+            ],
+            "defaultValue": "APPROVED"
+          }
+        ]
+      }
+    }
+  }
+}

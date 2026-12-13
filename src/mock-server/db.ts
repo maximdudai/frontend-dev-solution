@@ -16,6 +16,8 @@ export interface ProductionOrderRecord {
 
 export type InspectionResult = 'APPROVED' | 'REJECTED';
 
+export const MAX_PLANT_CAPACITY = 5000;
+
 export interface QualityInspectionRecord {
   id: string;
   productCode: string;

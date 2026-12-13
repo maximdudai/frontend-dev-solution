@@ -23,6 +23,52 @@ Lista de produtos.
 
 ---
 
+## `GET /api/form-definition`
+
+Devolve a definição completa para um cliente e um ecrã. Indica uma vez cada parâmetro `clientId` e `screenId`.
+
+**Pedido** `GET /api/form-definition?clientId=cliente-b&screenId=production-order`
+
+**200 OK**
+
+```json
+{
+  "schemaVersion": 1,
+  "clientId": "cliente-b",
+  "screenId": "production-order",
+  "title": "Production Order",
+  "fields": [
+    { "id": "productCode", "type": "select", "label": "Product", "optionsSource": "products", "defaultValue": "PRD-A" },
+    { "id": "productionDate", "type": "date", "label": "Production date", "defaultValue": { "kind": "today" } }
+  ],
+  "fixedValues": { "quantity": 100 }
+}
+```
+
+- `fields` está na ordem de apresentação. Cada `id` é único e corresponde a um campo aceite pela operação.
+- `select` usa `optionsSource: "products"` para consultar `GET /api/products` ou `options` com pares `value` e `label`. `number` tem um valor inicial numérico. `date` usa `{ "kind": "today" }` para indicar a data local.
+- `fixedValues` é opcional. Fornece valores da submissão para campos sem controlo editável. Cada parâmetro obrigatório da operação aparece em `fields` ou em `fixedValues`.
+- `cliente-a` usa as definições base. `cliente-b` tem uma variante completa para `production-order` e outra para `quality-inspection`. Um cliente conhecido sem variante para um ecrã recebe a respetiva definição base.
+
+**Erros**
+
+| Estado | Motivo |
+| --- | --- |
+| `400` | Parâmetro em falta, vazio ou repetido. |
+| `404` | Cliente ou ecrã desconhecido. |
+| `500` | JSON inválido, versão incompatível ou definição inválida para os parâmetros pedidos. |
+| `503` | Ficheiro de configuração indisponível. |
+
+Os erros devolvem `{ "message": "…" }`.
+
+### Configuração em tempo de execução
+
+O mock consulta `/runtime-config/forms.json` por HTTP em cada pedido, com `cache: 'no-store'`. O JSON tem uma secção `base` indexada por ecrã e uma secção `clients` com as variantes por cliente. O Vite serve a versão em `public/runtime-config/forms.json` no modo de desenvolvimento. No preview de produção, usa a cópia estática em `dist/runtime-config/forms.json`.
+
+Depois de um único `npm run build`, serve `dist` com `npm run preview` e atualiza apenas o ficheiro JSON servido para alterar a definição sem reconstruir o JavaScript. Num alojamento separado, pode servir-se `/runtime-config/forms.json` a partir de outro diretório na mesma origem. O seletor de clientes e o consumo da definição pelos ecrãs serão ligados numa fase posterior.
+
+---
+
 ## `POST /api/production-orders`
 
 Cria uma ordem de produção.
